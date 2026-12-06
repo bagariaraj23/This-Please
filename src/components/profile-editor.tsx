@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
@@ -43,6 +44,9 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
   const [pulling, setPulling] = useState(false);
   const [pullNote, setPullNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [shelfBusy, setShelfBusy] = useState(false);
+  const [shelfError, setShelfError] = useState("");
   const toast = Toast.useToastManager();
   const [shelfNote, setShelfNote] = useState("");
   const [error, setError] = useState("");
@@ -89,10 +93,12 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
           }
         }}
       >
-        <p className="kicker">Your page</p>
+        <p className="kicker">Edit your page</p>
         <h1 className="text-5xl">What friends should know</h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          This is not a birthday list. It is you: a picture, what you like, what to skip, and things you would love to be given whenever someone is shopping.
+          This is the form.{" "}
+          <Link href={`/u/${form.handle}`} className="underline underline-offset-4">See your page</Link>{" "}
+          is what you send, with your picture, what you like, and the things you would love.
         </p>
         <div className="flex items-center gap-4">
           <Portrait name={form.displayName} src={portrait} />
@@ -103,11 +109,17 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="h-10"
+              disabled={photoBusy}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;
+                if (file.size > 1_200_000) {
+                  setError("Use a picture under 1.2 MB.");
+                  return;
+                }
                 setError("");
+                setPhotoBusy(true);
                 const body = new FormData();
                 body.set("photo", file);
                 try {
@@ -118,9 +130,17 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
                   setPhotoTick(Date.now());
                 } catch (err) {
                   setError(err instanceof Error ? err.message : "Could not save that picture.");
+                } finally {
+                  setPhotoBusy(false);
                 }
               }}
             />
+            {photoBusy && (
+              <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-foreground/15 border-t-foreground" aria-hidden />
+                Uploading your picture…
+              </p>
+            )}
             {form.hasAvatar && (
               <button
                 type="button"
@@ -136,7 +156,11 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             )}
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">/u/{form.handle} · {form.email}</p>
+        <p className="text-sm text-muted-foreground">
+          <Link href={`/u/${form.handle}`} className="underline underline-offset-4">/u/{form.handle}</Link>
+          {" · "}
+          {form.email}
+        </p>
         <SignInMethods email={form.email} hasPassword={Boolean(form.hasPassword)} googleLinked={Boolean(form.googleLinked)} />
         <Field label="Name" value={form.displayName} onChange={(value) => set("displayName", value)} />
         <Field label="City" value={form.city} onChange={(value) => set("city", value)} placeholder="Pune" />
@@ -186,7 +210,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" className="h-10" disabled={saving}>
-            {saving ? "Saving" : "Save"}
+            {saving ? "Saving…" : "Save"}
           </Button>
           <Button
             type="button"
@@ -224,14 +248,16 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             onClick={() => {
               setPulling(true);
               setPullNote("");
-              void api<{ title: string; imageUrl: string; amountRupees: number | null; merchant: string; detail?: string }>("/api/unfurl", {
+              void api<{ title: string; imageUrl: string; amountRupees: number | null; merchant: string; url?: string; detail?: string }>("/api/unfurl", {
                 method: "POST",
                 body: JSON.stringify({ url: wish.url }),
               })
                 .then((product) => {
+                  setShelfError("");
                   setWish((current) => ({
                     ...current,
                     title: product.title || current.title,
+                    url: product.url || current.url,
                     imageUrl: product.imageUrl || "",
                     merchant: product.merchant || "",
                     amount: product.amountRupees ? String(product.amountRupees) : current.amount,
@@ -270,14 +296,31 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
         <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP, under 1.2 MB. Use this when the shop does not send a thumbnail.</p>
         {pullNote && <p className="text-sm text-muted-foreground">{pullNote}</p>}
         <Field label="Name" value={wish.title} onChange={(value) => setWish({ ...wish, title: value })} />
-        <Field label="Price in rupees" value={wish.amount} onChange={(value) => setWish({ ...wish, amount: value })} />
+        <Field label="Price in rupees" value={wish.amount} onChange={(value) => { setShelfError(""); setWish({ ...wish, amount: value }); }} />
         <Area label="Note" value={wish.note} onChange={(value) => setWish({ ...wish, note: value })} placeholder="The matte black one" />
         <Button
           type="button"
           variant="outline"
           className="h-10"
+          disabled={shelfBusy}
           onClick={async () => {
-            setError("");
+            const title = wish.title.trim();
+            const amount = Number(wish.amount);
+            const amountOk = Number.isInteger(amount) && amount >= 1;
+            if (title.length < 2 && !amountOk) {
+              setShelfError("Add a name and a price for the wish.");
+              return;
+            }
+            if (title.length < 2) {
+              setShelfError("Add a name for the wish.");
+              return;
+            }
+            if (!amountOk) {
+              setShelfError("Add the price in rupees.");
+              return;
+            }
+            setShelfError("");
+            setShelfBusy(true);
             try {
               const created = await api<{ wish: { id: string } }>("/api/users/me/wishes", {
                 method: "POST",
@@ -297,12 +340,15 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
               setShelfNote("Added to your shelf.");
               router.refresh();
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Could not add that.");
+              setShelfError(err instanceof Error ? err.message : "Could not add that.");
+            } finally {
+              setShelfBusy(false);
             }
           }}
         >
-          Add to my shelf
+          {shelfBusy ? "Adding…" : "Add to my shelf"}
         </Button>
+        {shelfError && <p className="text-sm text-destructive">{shelfError}</p>}
         {shelfNote && <p className="text-sm">{shelfNote}</p>}
         <ul>
           {wishes.map((item) => (

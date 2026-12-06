@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { AuthService, getViewer, sessionUserSelect, slugify, toPublicUser } from "@/lib/auth";
+import { AuthService, forgetViewer, getViewer, sessionUserSelect, slugify, toPublicUser } from "@/lib/auth";
 import { blockedOrigin, error, fromError, withSession } from "@/lib/http";
 import { passwordSchema } from "@/lib/password-policy";
 import { cleanText } from "@/lib/security";
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       },
       select: sessionUserSelect,
     });
+    forgetViewer(user.id);
     const accessToken = AuthService.generateAccessToken(user);
     const refreshToken = AuthService.generateRefreshToken(user);
     await AuthService.storeRefreshToken(user.id, refreshToken);

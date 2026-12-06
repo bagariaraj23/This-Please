@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AccountGate } from "@/components/account-gate";
+import { NavProgress } from "@/components/nav-progress";
 import { SessionKeepAlive } from "@/components/session-keepalive";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ToastProvider, Toaster } from "@/components/ui/toast";
+import { Suspense } from "react";
 
 const sans = Figtree({
   subsets: ["latin"],
@@ -27,11 +29,16 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} antialiased`}>
+      <body className={`${sans.variable} ${display.variable} flex min-h-screen flex-col antialiased`}>
         <ToastProvider>
+          <Suspense fallback={null}>
+            <NavProgress />
+          </Suspense>
           <SessionKeepAlive />
           <SiteHeader />
-          <AccountGate>{children}</AccountGate>
+          <div className="flex flex-1 flex-col">
+            <AccountGate>{children}</AccountGate>
+          </div>
           <SiteFooter />
           <Toaster />
         </ToastProvider>

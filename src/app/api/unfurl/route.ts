@@ -5,7 +5,7 @@ import { rateLimit, rateLimitAddress } from "@/lib/rate-limit";
 import { unfurlProduct } from "@/lib/unfurl";
 
 const bodySchema = z.object({
-  url: z.string().trim().min(4).max(400),
+  url: z.string().trim().min(4).max(2000),
 });
 
 export async function POST(request: Request) {

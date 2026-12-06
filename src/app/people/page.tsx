@@ -31,8 +31,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       <p className="kicker">People</p>
       <h1 className="mt-2 text-5xl">What they actually want</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-        People you already share a list with. Someone else shows up only if they choose to.{" "}
-        <Link href={`/u/${viewer.handle}`} className="underline underline-offset-4">Your page</Link> is still the link you can send.
+        Search by a name, a city, or something they wrote that they like. You will see people you already share a list with, and anyone who has turned their page on.{" "}
+        <Link href={`/u/${viewer.handle}`} className="underline underline-offset-4">Your page</Link> is the link you send when you want someone to know what to get you.
       </p>
       <PeopleSearch query={q} />
       {people.length === 0 && (

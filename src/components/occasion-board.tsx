@@ -83,6 +83,7 @@ export function OccasionBoard({ view }: { view: View }) {
   const [note, setNote] = useState("");
   const [goalId, setGoalId] = useState<string>("");
   const [wish, setWish] = useState({ title: "", amount: "", note: "", kind: "EXCLUSIVE", url: "", imageUrl: "", merchant: "" });
+  const [wishError, setWishError] = useState("");
   const photo = useLocalPhoto();
   const [pulling, setPulling] = useState(false);
   const [pullNote, setPullNote] = useState("");
@@ -500,10 +501,28 @@ export function OccasionBoard({ view }: { view: View }) {
             <Button type="button" variant={wish.kind === "GOAL" ? "default" : "outline"} className="h-8" onClick={() => setWish({ ...wish, kind: "GOAL" })}>Group fund</Button>
           </div>
           <Textarea placeholder="Size, colour, or a note" value={wish.note} onChange={(event) => setWish({ ...wish, note: event.target.value })} />
+          {wishError && <p className="text-sm text-destructive">{wishError}</p>}
           <Button
             className="h-10"
             disabled={busy}
-            onClick={() => run(async () => {
+            onClick={() => {
+              const title = wish.title.trim();
+              const amount = Number(wish.amount);
+              const amountOk = Number.isInteger(amount) && amount >= 1;
+              if (title.length < 2 && !amountOk) {
+                setWishError("Add a name and a price.");
+                return;
+              }
+              if (title.length < 2) {
+                setWishError("Add a name for the wish.");
+                return;
+              }
+              if (!amountOk) {
+                setWishError("Add the price in rupees.");
+                return;
+              }
+              setWishError("");
+              void run(async () => {
               const created = await api<{ id: string }>(`/api/occasions/${view.occasion.code}/items`, {
                 method: "POST",
                 body: JSON.stringify({
@@ -519,8 +538,10 @@ export function OccasionBoard({ view }: { view: View }) {
               if (photo.file) await uploadItemPhoto(created.id, photo.file);
               photo.reset();
               setWish({ title: "", amount: "", note: "", kind: "EXCLUSIVE", url: "", imageUrl: "", merchant: "" });
+              setWishError("");
               setWishOpen(false);
-            })}
+            });
+            }}
           >
             Add to the list
           </Button>
