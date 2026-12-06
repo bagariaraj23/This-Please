@@ -19,13 +19,17 @@ function limiterFor(limit: number, windowMs: number) {
   const id = `${limit}:${windowMs}`;
   let limiter = limiters.get(id);
   if (!limiter) {
-    limiter = new Ratelimit({
-      redis,
-      limiter: Ratelimit.fixedWindow(limit, windowDuration(windowMs)),
-      prefix: "uphaar",
-      ephemeralCache: new Map(),
-      timeout: 1000,
-    });
+    try {
+      limiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.fixedWindow(limit, windowDuration(windowMs)),
+        prefix: "uphaar",
+        ephemeralCache: new Map(),
+        timeout: 1000,
+      });
+    } catch {
+      return null;
+    }
     limiters.set(id, limiter);
   }
   return limiter;

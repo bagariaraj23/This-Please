@@ -21,8 +21,13 @@ export function redisConfigured(): boolean {
 }
 
 export function getRedis(): Redis | null {
+  if (client) return client;
   const creds = restCredentials();
   if (!creds) return null;
-  client ??= new Redis({ url: creds.url, token: creds.token });
+  try {
+    client = new Redis({ url: creds.url, token: creds.token });
+  } catch {
+    return null;
+  }
   return client;
 }
