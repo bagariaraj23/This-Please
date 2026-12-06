@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { addressFromHost, fallbackProduct, isPrivateAddress, looksLikeBlockedPage, parseProductHtml, rupeesFromPrice } from "./unfurl";
+import { addressFromHost, createPinnedLookup, fallbackProduct, isPrivateAddress, looksLikeBlockedPage, normalizeProductLink, parseProductHtml, rupeesFromPrice } from "./unfurl";
 
 assert.equal(isPrivateAddress("127.0.0.1"), true);
 assert.equal(isPrivateAddress("10.1.2.3"), true);
@@ -67,6 +67,23 @@ assert.equal(zepto?.merchant, "Zepto");
 assert.equal(zepto?.title, "Mother Dairy Curd");
 
 assert.equal(fallbackProduct("https://www.amazon.in/dp/B07PFFMP9P"), null);
+const bareAmazon = "amazon.in/YONEX-Badminton-Racquet-Astrox-Tension/dp/B08WQ2THFG/ref=abc?tag=shop&psc=1";
+assert.equal(normalizeProductLink(bareAmazon), "https://amazon.in/YONEX-Badminton-Racquet-Astrox-Tension/dp/B08WQ2THFG/ref=abc");
+assert.equal(fallbackProduct(bareAmazon)?.title, "YONEX Badminton Racquet Astrox Tension");
+assert.equal(fallbackProduct(bareAmazon)?.merchant, "Amazon");
+const apple = fallbackProduct("https://www.apple.com/in/shop/buy-ipad/ipad-pro/13-display-512gb-space-black");
+assert.equal(apple?.merchant, "Apple");
+assert.equal(apple?.title, "Ipad Pro 13 Display 512gb Space Black");
+const lookup = createPinnedLookup("8.8.8.8", 4);
+lookup("example.com", { all: true }, (err, addresses) => {
+  assert.equal(err, null);
+  assert.deepEqual(addresses, [{ address: "8.8.8.8", family: 4 }]);
+});
+lookup("example.com", (err, address, family) => {
+  assert.equal(err, null);
+  assert.equal(address, "8.8.8.8");
+  assert.equal(family, 4);
+});
 const nykaa = fallbackProduct("https://www.nykaa.com/minimalist-serum/p/12345");
 assert.equal(nykaa?.merchant, "Nykaa");
 assert.equal(nykaa?.title, "Minimalist Serum");
@@ -75,6 +92,17 @@ assert.equal(looksLikeBlockedPage("Linen shirt", "<html><title>Linen shirt</titl
 
 const titled = parseProductHtml("<html><head><title>Copper pot</title></head></html>", "https://shop.example/pot");
 assert.equal(titled.title, "Copper pot");
+const colored = parseProductHtml("<html><head><title>13 inch iPad - Space Black</title></head></html>", "https://www.apple.com/in/shop/buy-ipad/ipad-pro");
+assert.equal(colored.title, "13 inch iPad - Space Black");
+const amazonPage = parseProductHtml(
+  `<html><head><title>Buy YONEX Racquet Online at Low Prices in India - Amazon.in</title></head>
+   <body><img data-old-hires="https://m.media-amazon.com/images/I/71vN1wh17jL._SL1500_.jpg">
+   <script>{"priceAmount":1899.00,"currencySymbol":"₹"}</script></body></html>`,
+  "https://www.amazon.in/dp/B08WQ2THFG",
+);
+assert.equal(amazonPage.title, "YONEX Racquet");
+assert.equal(amazonPage.amountRupees, 1899);
+assert.equal(amazonPage.imageUrl, "https://m.media-amazon.com/images/I/71vN1wh17jL._SL1500_.jpg");
 
 const started = Date.now();
 parseProductHtml(`${"<meta ".repeat(4000)}${"<script ".repeat(4000)}`, "https://shop.example/slow");

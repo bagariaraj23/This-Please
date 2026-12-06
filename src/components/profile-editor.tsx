@@ -45,6 +45,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [shelfBusy, setShelfBusy] = useState(false);
+  const [shelfError, setShelfError] = useState("");
   const toast = Toast.useToastManager();
   const [shelfNote, setShelfNote] = useState("");
   const [error, setError] = useState("");
@@ -240,14 +241,16 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             onClick={() => {
               setPulling(true);
               setPullNote("");
-              void api<{ title: string; imageUrl: string; amountRupees: number | null; merchant: string; detail?: string }>("/api/unfurl", {
+              void api<{ title: string; imageUrl: string; amountRupees: number | null; merchant: string; url?: string; detail?: string }>("/api/unfurl", {
                 method: "POST",
                 body: JSON.stringify({ url: wish.url }),
               })
                 .then((product) => {
+                  setShelfError("");
                   setWish((current) => ({
                     ...current,
                     title: product.title || current.title,
+                    url: product.url || current.url,
                     imageUrl: product.imageUrl || "",
                     merchant: product.merchant || "",
                     amount: product.amountRupees ? String(product.amountRupees) : current.amount,
@@ -286,7 +289,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
         <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP, under 1.2 MB. Use this when the shop does not send a thumbnail.</p>
         {pullNote && <p className="text-sm text-muted-foreground">{pullNote}</p>}
         <Field label="Name" value={wish.title} onChange={(value) => setWish({ ...wish, title: value })} />
-        <Field label="Price in rupees" value={wish.amount} onChange={(value) => setWish({ ...wish, amount: value })} />
+        <Field label="Price in rupees" value={wish.amount} onChange={(value) => { setShelfError(""); setWish({ ...wish, amount: value }); }} />
         <Area label="Note" value={wish.note} onChange={(value) => setWish({ ...wish, note: value })} placeholder="The matte black one" />
         <Button
           type="button"
@@ -294,7 +297,22 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
           className="h-10"
           disabled={shelfBusy}
           onClick={async () => {
-            setError("");
+            const title = wish.title.trim();
+            const amount = Number(wish.amount);
+            const amountOk = Number.isInteger(amount) && amount >= 1;
+            if (title.length < 2 && !amountOk) {
+              setShelfError("Add a name and a price for the wish.");
+              return;
+            }
+            if (title.length < 2) {
+              setShelfError("Add a name for the wish.");
+              return;
+            }
+            if (!amountOk) {
+              setShelfError("Add the price in rupees.");
+              return;
+            }
+            setShelfError("");
             setShelfBusy(true);
             try {
               const created = await api<{ wish: { id: string } }>("/api/users/me/wishes", {
@@ -315,7 +333,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
               setShelfNote("Added to your shelf.");
               router.refresh();
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Could not add that.");
+              setShelfError(err instanceof Error ? err.message : "Could not add that.");
             } finally {
               setShelfBusy(false);
             }
@@ -323,6 +341,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
         >
           {shelfBusy ? "Adding…" : "Add to my shelf"}
         </Button>
+        {shelfError && <p className="text-sm text-destructive">{shelfError}</p>}
         {shelfNote && <p className="text-sm">{shelfNote}</p>}
         <ul>
           {wishes.map((item) => (

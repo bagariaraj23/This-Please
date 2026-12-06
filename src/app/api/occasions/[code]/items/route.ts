@@ -4,13 +4,24 @@ import { getViewer } from "@/lib/auth";
 import { blockedOrigin, error, fromError, json } from "@/lib/http";
 import { rememberProductImage } from "@/lib/item-image";
 import { addItem } from "@/lib/occasions";
-import { assertPublicUrl } from "@/lib/unfurl";
+import { assertPublicUrl, normalizeProductLink } from "@/lib/unfurl";
 import { rupeesToPaise } from "@/lib/money";
 import { clientAddress, rateLimit } from "@/lib/rate-limit";
 
+function itemError(body: unknown) {
+  const record = body && typeof body === "object" ? (body as { title?: unknown; amountRupees?: unknown }) : {};
+  const title = typeof record.title === "string" ? record.title.trim() : "";
+  const amount = record.amountRupees;
+  const titleOk = title.length >= 2;
+  const amountOk = typeof amount === "number" && Number.isInteger(amount) && amount >= 1;
+  if (titleOk && !amountOk) return "Add the price in rupees.";
+  if (!titleOk && amountOk) return "Add a name for the wish.";
+  return "Add a name and a price.";
+}
+
 const bodySchema = z.object({
   title: z.string().trim().min(2).max(80),
-  url: z.string().max(400).optional().default(""),
+  url: z.string().max(2000).optional().default(""),
   imageUrl: z.string().max(2000).optional().default(""),
   merchant: z.string().max(80).optional().default(""),
   note: z.string().max(240).optional().default(""),
@@ -34,8 +45,9 @@ export async function POST(request: Request, context: { params: Promise<{ code: 
     return error("Too many gifts. Wait a while.", 429);
   }
 
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return error("Add a name and a price.");
+  const body = await request.json().catch(() => null);
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) return error(itemError(body));
 
   let imageUrl = "";
   if (parsed.data.imageUrl) {
@@ -51,7 +63,7 @@ export async function POST(request: Request, context: { params: Promise<{ code: 
     occasionId: occasion.id,
     ownerId: occasion.honoreeId ?? viewer.id,
     title: parsed.data.title,
-    url: parsed.data.url,
+    url: normalizeProductLink(parsed.data.url),
     imageUrl,
     merchant: parsed.data.merchant,
     note: parsed.data.note,
