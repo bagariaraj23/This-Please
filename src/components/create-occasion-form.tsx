@@ -14,16 +14,24 @@ type FoundPerson = { handle: string; displayName: string; city: string; hasAvata
 
 type Kind = "GIFTS" | "SWAP" | "FUND";
 
-export function CreateOccasionForm() {
+export function CreateOccasionForm({
+  initialKind = "GIFTS",
+  initialCelebration = "BIRTHDAY",
+  initialSelf = false,
+}: {
+  initialKind?: Kind;
+  initialCelebration?: string;
+  initialSelf?: boolean;
+}) {
   const router = useRouter();
-  const [kind, setKind] = useState<Kind>("GIFTS");
-  const [celebration, setCelebration] = useState("BIRTHDAY");
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [celebration, setCelebration] = useState(initialCelebration);
   const [title, setTitle] = useState("");
   const [honoreeName, setHonoreeName] = useState("");
   const [eventAt, setEventAt] = useState("");
   const [note, setNote] = useState("");
   const [potPrivacy, setPotPrivacy] = useState<"NAMED" | "ANONYMOUS">("NAMED");
-  const [selfHonoree, setSelfHonoree] = useState(false);
+  const [selfHonoree, setSelfHonoree] = useState(initialSelf);
   const [honoreeEmail, setHonoreeEmail] = useState("");
   const [personQuery, setPersonQuery] = useState("");
   const [people, setPeople] = useState<FoundPerson[]>([]);
@@ -153,7 +161,7 @@ export function CreateOccasionForm() {
       )}
       <div className="space-y-1.5">
         <Label htmlFor="title">{fund ? "What is the money for" : "Name the list"}</Label>
-        <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={fund ? "The dinner" : "A birthday"} required className="h-10" />
+        <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={fund ? "The dinner" : celebration === "WISHLIST" ? "Things I would like" : "A birthday"} required className="h-10" />
       </div>
       {gifts && (
         <label className="flex items-center gap-2 text-sm">

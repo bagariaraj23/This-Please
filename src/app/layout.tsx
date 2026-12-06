@@ -27,11 +27,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} antialiased`}>
+      <body className={`${sans.variable} ${display.variable} flex min-h-screen flex-col antialiased`}>
         <ToastProvider>
           <SessionKeepAlive />
           <SiteHeader />
-          <AccountGate>{children}</AccountGate>
+          <div className="flex flex-1 flex-col">
+            <AccountGate>{children}</AccountGate>
+          </div>
           <SiteFooter />
           <Toaster />
         </ToastProvider>

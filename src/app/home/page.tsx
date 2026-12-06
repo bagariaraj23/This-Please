@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyHome } from "@/components/empty-home";
 import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/auth";
 import { listOccasionsFor } from "@/lib/occasions";
@@ -21,43 +22,36 @@ export default async function YoursPage() {
           <Link href="/login" className="underline underline-offset-4">Sign in</Link> to see the lists you belong to.
         </p>
       )}
-      <ul className="mt-8">
-        {occasions.map((occasion) => (
-          <li key={occasion.code} className="border-b border-border py-4">
-            <Link href={`/o/${occasion.code}`} className="group flex items-baseline justify-between gap-4">
-              <span>
-                <span className="display block text-3xl underline-offset-4 group-hover:underline">{occasion.title}</span>
-                <span className="text-sm text-muted-foreground">
-                  For {occasion.honoreeName} · {occasionLabel(occasion.occasionType)} · {occasion.potPrivacy === "ANONYMOUS" ? "Anonymous pot" : "Visible to the receiver"}
+      {viewer && occasions.length === 0 ? (
+        <EmptyHome pageIsThin={pageIsThin} />
+      ) : (
+        <ul className="mt-8">
+          {occasions.map((occasion) => (
+            <li key={occasion.code} className="border-b border-border py-4">
+              <Link href={`/o/${occasion.code}`} className="group flex items-baseline justify-between gap-4">
+                <span>
+                  <span className="display block text-3xl underline-offset-4 group-hover:underline">{occasion.title}</span>
+                  <span className="text-sm text-muted-foreground">
+                    For {occasion.honoreeName} · {occasionLabel(occasion.occasionType)} · {occasion.potPrivacy === "ANONYMOUS" ? "Anonymous pot" : "Visible to the receiver"}
+                  </span>
                 </span>
-              </span>
-              <span className="text-sm">{formatInr(occasion.totalPaise)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {viewer && pageIsThin && (
-        <div className="mt-8 max-w-xl">
-          <p className="text-lg">Your page is empty, and that is the place to start.</p>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Say what you like, what to skip, and a few things you would love to own. None of that creates a list. Friends can read it before anyone plans a birthday.
-          </p>
-          <Link href="/me" className="mt-4 inline-flex text-sm underline underline-offset-4">Fill in your page</Link>
-        </div>
+                <span className="text-sm">{formatInr(occasion.totalPaise)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-      {viewer && !pageIsThin && (
+      {viewer && occasions.length > 0 && (
         <p className="mt-8 text-sm text-muted-foreground">
           <Link href={`/u/${viewer.handle}`} className="underline underline-offset-4">Your page</Link>
           {shelfCount > 0 ? ` has ${shelfCount} ${shelfCount === 1 ? "thing" : "things"} you’d love.` : " is where friends read what you like."}
-          {occasions.length === 0 ? " No list yet, and you don’t need one for that." : ""}
         </p>
       )}
-      {viewer && occasions.length === 0 && !pageIsThin && (
-        <p className="mt-3 text-sm text-muted-foreground">When a day comes up, start a list and paste the products for that occasion.</p>
+      {viewer && occasions.length > 0 && (
+        <Link href="/occasions/new" className="mt-6 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
+          Start another list
+        </Link>
       )}
-      <Link href="/occasions/new" className="mt-8 inline-flex text-sm underline underline-offset-4">
-        Start a list
-      </Link>
     </main>
   );
 }

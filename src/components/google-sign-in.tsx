@@ -12,6 +12,7 @@ type GoogleAccounts = {
         callback: (response: { credential?: string }) => void;
         auto_select: boolean;
         cancel_on_tap_outside: boolean;
+        use_fedcm_for_button?: boolean;
       }) => void;
       renderButton: (parent: HTMLElement, options: Record<string, string | number>) => void;
     };
@@ -77,6 +78,7 @@ export function GoogleSignIn({
   const [known, setKnown] = useState(false);
   const [problem, setProblem] = useState("");
   const [done, setDone] = useState(linked);
+  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     setDone(linked);
@@ -111,18 +113,21 @@ export function GoogleSignIn({
           client_id: clientId,
           auto_select: false,
           cancel_on_tap_outside: true,
+          use_fedcm_for_button: true,
           callback: (response) => {
             const credential = response.credential;
             if (!credential) {
               onErrorRef.current?.("Google did not return a sign-in token.");
               return;
             }
+            setWaiting(true);
             const path = mode === "link" ? "/api/auth/link-google" : "/api/auth/google";
             const body = { idToken: credential };
             void api<{ user?: { accountReady?: boolean } }>(path, { method: "POST", body: JSON.stringify(body) })
               .then((data) => {
                 if (mode === "link") {
                   setDone(true);
+                  setWaiting(false);
                   onLinked?.(true);
                   router.refresh();
                   return;
@@ -137,6 +142,7 @@ export function GoogleSignIn({
                 router.refresh();
               })
               .catch((err: unknown) => {
+                setWaiting(false);
                 onErrorRef.current?.(err instanceof Error ? err.message : "Google sign-in failed.");
               });
           },
@@ -167,8 +173,14 @@ export function GoogleSignIn({
   const showFallback = !known || !clientId || Boolean(problem);
 
   return (
-    <div className={mode === "session" ? "space-y-3" : "space-y-2"}>
+    <div className={mode === "session" ? "space-y-3" : "space-y-2"} aria-busy={waiting}>
       <p className="text-sm font-medium">{mode === "link" ? "Link Google" : "Continue with Google"}</p>
+      {waiting && (
+        <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+          <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-foreground/15 border-t-foreground" aria-hidden />
+          Signing you in with Google…
+        </div>
+      )}
       {problem && <p className="text-sm text-destructive">{problem}</p>}
       {showFallback && (
         <button
@@ -187,7 +199,7 @@ export function GoogleSignIn({
           {known ? "Continue with Google" : "Checking Google"}
         </button>
       )}
-      <div ref={host} className={showFallback ? "hidden" : "min-h-10 w-full max-w-[320px]"} />
+      <div ref={host} className={showFallback || waiting ? "hidden" : "min-h-10 w-full max-w-[320px]"} />
     </div>
   );
 }

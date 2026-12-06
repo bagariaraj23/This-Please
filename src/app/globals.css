@@ -181,6 +181,39 @@ body {
   min-height: 100vh;
 }
 
+.empty-stage {
+  text-align: center;
+}
+
+.empty-gift {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-inline: auto;
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(var(--primary), var(--primary)) center / 100% 0.45rem no-repeat,
+    linear-gradient(var(--primary), var(--primary)) center / 0.45rem 100% no-repeat,
+    oklch(0.93 0.04 55);
+  box-shadow: 0 14px 32px oklch(0.47 0.12 32 / 0.14);
+  animation: gift-rise 3.2s ease-in-out infinite;
+}
+
+@keyframes gift-rise {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-gift {
+    animation: none;
+  }
+}
+
 .kicker {
   font-size: 0.72rem;
   letter-spacing: 0.18em;
