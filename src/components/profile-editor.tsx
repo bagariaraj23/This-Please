@@ -43,6 +43,8 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
   const [pulling, setPulling] = useState(false);
   const [pullNote, setPullNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [shelfBusy, setShelfBusy] = useState(false);
   const toast = Toast.useToastManager();
   const [shelfNote, setShelfNote] = useState("");
   const [error, setError] = useState("");
@@ -103,11 +105,17 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="h-10"
+              disabled={photoBusy}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;
+                if (file.size > 1_200_000) {
+                  setError("Use a picture under 1.2 MB.");
+                  return;
+                }
                 setError("");
+                setPhotoBusy(true);
                 const body = new FormData();
                 body.set("photo", file);
                 try {
@@ -118,9 +126,17 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
                   setPhotoTick(Date.now());
                 } catch (err) {
                   setError(err instanceof Error ? err.message : "Could not save that picture.");
+                } finally {
+                  setPhotoBusy(false);
                 }
               }}
             />
+            {photoBusy && (
+              <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-foreground/15 border-t-foreground" aria-hidden />
+                Uploading your picture…
+              </p>
+            )}
             {form.hasAvatar && (
               <button
                 type="button"
@@ -186,7 +202,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" className="h-10" disabled={saving}>
-            {saving ? "Saving" : "Save"}
+            {saving ? "Saving…" : "Save"}
           </Button>
           <Button
             type="button"
@@ -276,8 +292,10 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
           type="button"
           variant="outline"
           className="h-10"
+          disabled={shelfBusy}
           onClick={async () => {
             setError("");
+            setShelfBusy(true);
             try {
               const created = await api<{ wish: { id: string } }>("/api/users/me/wishes", {
                 method: "POST",
@@ -298,10 +316,12 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
               router.refresh();
             } catch (err) {
               setError(err instanceof Error ? err.message : "Could not add that.");
+            } finally {
+              setShelfBusy(false);
             }
           }}
         >
-          Add to my shelf
+          {shelfBusy ? "Adding…" : "Add to my shelf"}
         </Button>
         {shelfNote && <p className="text-sm">{shelfNote}</p>}
         <ul>

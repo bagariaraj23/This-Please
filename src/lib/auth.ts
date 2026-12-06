@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ACCESS_MAX_AGE } from "@/lib/session-time";
@@ -214,19 +215,41 @@ export class AuthService {
   }
 }
 
+const viewerMemory = new Map<string, { exp: number; user: PublicUser }>();
+const VIEWER_MEMORY_MS = 8_000;
+
+/** Drop a signed-in person from the short memory after their row changes. */
+export function forgetViewer(userId: string) {
+  for (const key of viewerMemory.keys()) {
+    if (key.startsWith(`${userId}:`)) viewerMemory.delete(key);
+  }
+}
+
 async function userFromToken(token: string | undefined | null) {
   if (!token) return null;
   const payload = AuthService.verifyAccessToken(token);
   if (!payload) return null;
+  const key = `${payload.userId}:${payload.sv ?? 0}`;
+  const remembered = viewerMemory.get(key);
+  if (remembered && remembered.exp > Date.now()) return remembered.user;
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
     select: userSelect,
   });
-  if (!user || (payload.sv ?? 0) !== user.sessionVersion) return null;
-  return toPublicUser(user);
+  if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
+    viewerMemory.delete(key);
+    return null;
+  }
+  const pub = toPublicUser(user);
+  viewerMemory.set(key, { exp: Date.now() + VIEWER_MEMORY_MS, user: pub });
+  if (viewerMemory.size > 500) {
+    const oldest = viewerMemory.keys().next().value;
+    if (oldest) viewerMemory.delete(oldest);
+  }
+  return pub;
 }
 
-export async function getViewer(request?: Request): Promise<PublicUser | null> {
+async function readViewer(request?: Request): Promise<PublicUser | null> {
   const header = request?.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) {
     const fromHeader = await userFromToken(header.slice(7).trim());
@@ -235,6 +258,9 @@ export async function getViewer(request?: Request): Promise<PublicUser | null> {
   const jar = await cookies();
   return userFromToken(jar.get("uphaar_access")?.value);
 }
+
+/** One lookup per request. The header, the account check, and the page share it. */
+export const getViewer = cache(readViewer);
 
 export function slugify(value: string) {
   const base = value

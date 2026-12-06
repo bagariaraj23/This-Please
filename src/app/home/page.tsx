@@ -7,10 +7,12 @@ import { formatInr, occasionLabel } from "@/lib/money";
 
 export default async function YoursPage() {
   const viewer = await getViewer();
-  const occasions = viewer ? await listOccasionsFor(viewer.id) : [];
-  const shelfCount = viewer
-    ? await prisma.wishlistItem.count({ where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } } })
-    : 0;
+  const [occasions, shelfCount] = viewer
+    ? await Promise.all([
+        listOccasionsFor(viewer.id),
+        prisma.wishlistItem.count({ where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } } }),
+      ])
+    : [[], 0];
   const pageIsThin = Boolean(viewer && !viewer.bio && !viewer.likes && !viewer.dislikes && !viewer.giftNote && shelfCount === 0);
 
   return (

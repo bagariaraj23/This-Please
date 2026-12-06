@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getViewer, sessionUserSelect, toPublicUser } from "@/lib/auth";
+import { forgetViewer, getViewer, sessionUserSelect, toPublicUser } from "@/lib/auth";
 import { cacheDel } from "@/lib/cache";
 import { blockedOrigin, error, fromError, json } from "@/lib/http";
 import { cleanText, safeHttpUrl } from "@/lib/security";
@@ -65,6 +65,7 @@ export async function PATCH(request: Request) {
     },
     select: sessionUserSelect,
   });
+  forgetViewer(user.id);
   await cacheDel(`profile:${user.handle}`);
   return json({ user: toPublicUser(user) });
 }

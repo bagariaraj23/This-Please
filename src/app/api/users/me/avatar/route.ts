@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getViewer } from "@/lib/auth";
+import { forgetViewer, getViewer } from "@/lib/auth";
 import { cacheDel } from "@/lib/cache";
 import { sniffImage, stripImageMetadata } from "@/lib/avatar";
 import { destroyPrivateImage, uploadPrivateImage } from "@/lib/cloudinary";
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
   if (publicId && current?.avatarPublicId && current.avatarPublicId !== publicId) {
     await destroyPrivateImage(current.avatarPublicId);
   }
+  forgetViewer(viewer.id);
   await cacheDel(`profile:${viewer.handle}`);
   return json({ hasAvatar: true });
 }
@@ -56,6 +57,7 @@ export async function DELETE(request: Request) {
     where: { id: viewer.id },
     data: { avatarBytes: null, avatarType: "", avatarPublicId: "" },
   });
+  forgetViewer(viewer.id);
   await cacheDel(`profile:${viewer.handle}`);
   return json({ hasAvatar: false });
 }
