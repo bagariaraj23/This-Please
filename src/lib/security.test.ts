@@ -92,5 +92,41 @@ assert.throws(() =>
     }),
   ),
 );
+assert.doesNotThrow(() =>
+  assertBrowserOrigin(
+    new Request("http://10.0.0.8:3000/api/auth/google", {
+      method: "POST",
+      headers: {
+        origin: "https://uphaar.apps.grok.bot",
+        host: "10.0.0.8:3000",
+        "x-forwarded-host": "uphaar.apps.grok.bot:443",
+      },
+    }),
+  ),
+);
+assert.throws(() =>
+  assertBrowserOrigin(
+    new Request("http://10.0.0.8:3000/api/auth/google", {
+      method: "POST",
+      headers: {
+        origin: "https://evil.example",
+        host: "10.0.0.8:3000",
+        "x-forwarded-host": "evil.example",
+      },
+    }),
+  ),
+);
+assert.throws(() =>
+  assertBrowserOrigin(
+    new Request("http://10.0.0.8:3000/api/auth/google", {
+      method: "POST",
+      headers: {
+        origin: "https://preview.example",
+        host: "10.0.0.8:3000",
+        "x-forwarded-host": "preview.example",
+      },
+    }),
+  ),
+);
 
 console.log("security checks passed");
