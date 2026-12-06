@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
@@ -92,10 +93,12 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
           }
         }}
       >
-        <p className="kicker">Your page</p>
+        <p className="kicker">Edit your page</p>
         <h1 className="text-5xl">What friends should know</h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          This is not a birthday list. It is you: a picture, what you like, what to skip, and things you would love to be given whenever someone is shopping.
+          This is the form.{" "}
+          <Link href={`/u/${form.handle}`} className="underline underline-offset-4">See your page</Link>{" "}
+          is what you send, with your picture, what you like, and the things you would love.
         </p>
         <div className="flex items-center gap-4">
           <Portrait name={form.displayName} src={portrait} />
@@ -153,7 +156,11 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             )}
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">/u/{form.handle} · {form.email}</p>
+        <p className="text-sm text-muted-foreground">
+          <Link href={`/u/${form.handle}`} className="underline underline-offset-4">/u/{form.handle}</Link>
+          {" · "}
+          {form.email}
+        </p>
         <SignInMethods email={form.email} hasPassword={Boolean(form.hasPassword)} googleLinked={Boolean(form.googleLinked)} />
         <Field label="Name" value={form.displayName} onChange={(value) => set("displayName", value)} />
         <Field label="City" value={form.city} onChange={(value) => set("city", value)} placeholder="Pune" />

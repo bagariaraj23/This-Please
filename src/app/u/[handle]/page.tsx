@@ -59,10 +59,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           <h1 className="mt-2 text-5xl md:text-6xl">{user.displayName}</h1>
         </div>
       </div>
+      {isSelf && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          This is your page, the one you send.{" "}
+          <Link href="/me" className="underline underline-offset-4">Edit it</Link>
+        </p>
+      )}
       {user.bio ? (
-        <p className="mt-6 max-w-xl text-lg leading-8">{user.bio}</p>
+        <p className={`${isSelf ? "mt-3" : "mt-6"} max-w-xl text-lg leading-8`}>{user.bio}</p>
       ) : (
-        <p className="mt-6 max-w-xl text-sm text-muted-foreground">They haven’t written about themselves yet.</p>
+        <p className={`${isSelf ? "mt-3" : "mt-6"} max-w-xl text-sm text-muted-foreground`}>
+          {isSelf ? "You haven’t written about yourself yet." : "They haven’t written about themselves yet."}
+        </p>
       )}
       <dl className="mt-8 grid gap-6 text-sm sm:grid-cols-2">
         <Fact label="Likes" value={user.likes} empty="Nothing listed." />
@@ -70,9 +78,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
         {user.sizes && <Fact label="Sizes" value={user.sizes} empty="" />}
         {user.giftNote && <Fact label="A good gift" value={user.giftNote} empty="" />}
       </dl>
-      <h2 className="mt-12 text-4xl">Things they’d love</h2>
+      <h2 className="mt-12 text-4xl">{isSelf ? "Things you’d love" : "Things they’d love"}</h2>
       <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-        Not a list for one occasion. If you pick something up, it shows as taken so nobody buys it twice. {user.displayName.split(" ")[0]} does not see that it was you.
+        {isSelf
+          ? "Not a list for one occasion. When a friend picks something up, it shows as taken, and you do not see who."
+          : `Not a list for one occasion. If you pick something up, it shows as taken so nobody buys it twice. ${user.displayName.split(" ")[0]} does not see that it was you.`}
       </p>
       <Shelf
         handle={user.handle}

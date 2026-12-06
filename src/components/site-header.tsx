@@ -22,7 +22,7 @@ export async function SiteHeader() {
           New
         </Link>
         {viewer ? (
-          <Link href="/me" className="inline-flex items-center gap-2 py-1 hover:text-foreground">
+          <Link href={`/u/${viewer.handle}`} className="inline-flex items-center gap-2 py-1 hover:text-foreground">
             {viewer.hasAvatar && <Portrait small name={viewer.displayName} src={`/api/users/${viewer.handle}/avatar`} />}
             {viewer.displayName.split(" ")[0]}
           </Link>
