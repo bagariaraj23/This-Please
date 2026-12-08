@@ -38,10 +38,10 @@ base64 -i uphaar-upload.jks | pbcopy
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | `uphaar`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | Key password |
-| `GOOGLE_CLIENT_ID` | Optional. The web client id, so Google sign-in works in the app |
+| `GOOGLE_CLIENT_ID` | The web OAuth client id from Firebase/Google Cloud, used by the app to request an ID token |
 | `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar.apps.grok.bot` |
 
-6. For Google sign-in on a signed release, add that keystore’s SHA-1 in the Firebase Android app settings (and the matching OAuth client in Google Cloud).
+6. For Google sign-in on a signed release, add that keystore’s SHA-1 in the Firebase Android app settings (and the matching OAuth client in Google Cloud). The app's `GOOGLE_CLIENT_ID` must be accepted by the production API: set it to the same web client ID as the API's `GOOGLE_CLIENT_ID`, or add it to the API's comma-separated `GOOGLE_ADDITIONAL_CLIENT_IDS`. If these differ, Google can return a token that the API rejects.
 
 Do not commit the upload keystore or the App Distribution service-account JSON. The Android client file `google-services.json` belongs in `mobile/android/app/`. The project Gradle file declares the Google services plugin 4.6.0, and the app module applies it. Firebase Analytics comes from BoM 35.2.0. The Android build reads that config file, so the downloaded `google-services.json` has to be in that folder.
 

@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../services/api_service.dart';
+import '../theme/uphaar_theme.dart';
 
 class CreateScreen extends StatefulWidget {
-  const CreateScreen({super.key});
+  const CreateScreen({super.key, this.forMe = false});
+
+  final bool forMe;
 
   @override
   State<CreateScreen> createState() => _CreateScreenState();
@@ -18,11 +21,18 @@ class _CreateScreenState extends State<CreateScreen> {
   final _email = TextEditingController();
   final _note = TextEditingController();
   String _kind = 'GIFTS';
-  String _celebration = 'BIRTHDAY';
+  late String _celebration;
   String _privacy = 'NAMED';
-  bool _self = false;
+  late bool _self;
   bool _busy = false;
   String _error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _self = widget.forMe;
+    _celebration = widget.forMe ? 'WISHLIST' : 'BIRTHDAY';
+  }
 
   @override
   void dispose() {
@@ -40,9 +50,14 @@ class _CreateScreenState extends State<CreateScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('What are people giving?', style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            'What are people giving?',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           const SizedBox(height: 8),
-          const Text('A product list, a swap, or a fund. Paste shop links after the list exists.'),
+          const Text(
+            'A product list, a swap, or a fund. Paste shop links after the list exists.',
+          ),
           const SizedBox(height: 12),
           _KindTile(
             selected: _kind == 'GIFTS',
@@ -73,17 +88,31 @@ class _CreateScreenState extends State<CreateScreen> {
                 DropdownMenuItem(value: 'BIRTHDAY', child: Text('Birthday')),
                 DropdownMenuItem(value: 'WEDDING', child: Text('Wedding')),
                 DropdownMenuItem(value: 'FAREWELL', child: Text('Farewell')),
-                DropdownMenuItem(value: 'ANNIVERSARY', child: Text('Anniversary')),
-                DropdownMenuItem(value: 'GRADUATION', child: Text('Graduation')),
+                DropdownMenuItem(
+                  value: 'ANNIVERSARY',
+                  child: Text('Anniversary'),
+                ),
+                DropdownMenuItem(
+                  value: 'GRADUATION',
+                  child: Text('Graduation'),
+                ),
                 DropdownMenuItem(value: 'NEW_BABY', child: Text('New baby')),
-                DropdownMenuItem(value: 'HOUSEWARMING', child: Text('Housewarming')),
+                DropdownMenuItem(
+                  value: 'HOUSEWARMING',
+                  child: Text('Housewarming'),
+                ),
                 DropdownMenuItem(value: 'WISHLIST', child: Text('Just a list')),
               ],
-              onChanged: (value) => setState(() => _celebration = value ?? _celebration),
+              onChanged: (value) =>
+                  setState(() => _celebration = value ?? _celebration),
             ),
           TextField(
             controller: _title,
-            decoration: InputDecoration(labelText: _kind == 'FUND' ? 'What is the money for' : 'Name the list'),
+            decoration: InputDecoration(
+              labelText: _kind == 'FUND'
+                  ? 'What is the money for'
+                  : 'Name the list',
+            ),
           ),
           if (_kind == 'GIFTS')
             SwitchListTile(
@@ -95,15 +124,29 @@ class _CreateScreenState extends State<CreateScreen> {
           if (_kind != 'GIFTS' || !_self)
             TextField(
               controller: _who,
-              decoration: InputDecoration(labelText: _kind == 'GIFTS' ? 'Who is it for' : _kind == 'FUND' ? 'Who receives it' : 'Group name, optional'),
+              decoration: InputDecoration(
+                labelText: _kind == 'GIFTS'
+                    ? 'Who is it for'
+                    : _kind == 'FUND'
+                    ? 'Who receives it'
+                    : 'Group name, optional',
+              ),
             ),
           if (_kind == 'GIFTS' && !_self)
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Their email', helperText: 'Only this account can claim the list. It is not shown publicly.'),
+              decoration: const InputDecoration(
+                labelText: 'Their email',
+                helperText: 'Only this account can claim the list. It is not shown publicly.',
+              ),
             ),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'A line for the group')),
+          TextField(
+            controller: _note,
+            decoration: const InputDecoration(
+              labelText: 'A line for the group',
+            ),
+          ),
           const SizedBox(height: 12),
           _PrivacyTile(
             selected: _privacy == 'NAMED',
@@ -120,7 +163,11 @@ class _CreateScreenState extends State<CreateScreen> {
             anonymous: true,
             onTap: () => setState(() => _privacy = 'ANONYMOUS'),
           ),
-          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error)),
+          if (_error.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error),
+            ),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy
@@ -130,35 +177,53 @@ class _CreateScreenState extends State<CreateScreen> {
                       _busy = true;
                       _error = '';
                     });
+                    final api = context.read<ApiService>();
                     try {
                       final gifts = _kind == 'GIFTS';
-                      final result = await context.read<ApiService>().postJson('/api/occasions', {
-                        'title': _title.text.trim(),
-                        'honoreeName': gifts
-                            ? (_self ? 'Me' : _who.text.trim())
-                            : (_who.text.trim().isEmpty ? (_kind == 'SWAP' ? 'The group' : 'The fund') : _who.text.trim()),
-                        if (gifts && !_self) 'honoreeEmail': _email.text.trim(),
-                        'occasionType': gifts ? _celebration : (_kind == 'SWAP' ? 'SECRET_SANTA' : 'FUND'),
-                        'setting': 'PERSONAL',
-                        'note': _note.text,
-                        'potPrivacy': _privacy,
-                        'suggestedRupees': _kind == 'FUND' ? [500, 1000, 2000] : [500, 1500, 3000],
-                        'selfHonoree': gifts && _self,
-                      });
+                      final result = await api.postJson(
+                        '/api/occasions',
+                        {
+                          'title': _title.text.trim(),
+                          'honoreeName': gifts
+                              ? (_self ? 'Me' : _who.text.trim())
+                              : (_who.text.trim().isEmpty
+                                    ? (_kind == 'SWAP'
+                                          ? 'The group'
+                                          : 'The fund')
+                                    : _who.text.trim()),
+                          if (gifts && !_self)
+                            'honoreeEmail': _email.text.trim(),
+                          'occasionType': gifts
+                              ? _celebration
+                              : (_kind == 'SWAP' ? 'SECRET_SANTA' : 'FUND'),
+                          'setting': 'PERSONAL',
+                          'note': _note.text,
+                          'potPrivacy': _privacy,
+                          'suggestedRupees': _kind == 'FUND'
+                              ? [500, 1000, 2000]
+                              : [500, 1500, 3000],
+                          'selfHonoree': gifts && _self,
+                        },
+                      );
                       final token = result['receiverClaimToken'];
                       if (token is String && context.mounted) {
-                        final link = '${AppConfig.apiBaseUrl}/o/${result['code']}?claim=$token';
+                        final link =
+                            '${AppConfig.apiBaseUrl}/o/${result['code']}?claim=$token';
                         await showDialog<void>(
                           context: context,
                           builder: (context) => AlertDialog(
                             title: const Text('Private receiver link'),
-                            content: Text('Shown once. Send this only to the receiver.\n\n$link'),
+                            content: Text(
+                              'Shown once. Send this only to the receiver.\n\n$link',
+                            ),
                           ),
                         );
                       }
                       if (context.mounted) context.go('/o/${result['code']}');
                     } catch (error) {
-                      setState(() => _error = context.read<ApiService>().messageOf(error));
+                      if (mounted) {
+                        setState(() => _error = api.messageOf(error));
+                      }
                     } finally {
                       if (mounted) setState(() => _busy = false);
                     }
@@ -172,7 +237,12 @@ class _CreateScreenState extends State<CreateScreen> {
 }
 
 class _KindTile extends StatelessWidget {
-  const _KindTile({required this.selected, required this.title, required this.body, required this.onTap});
+  const _KindTile({
+    required this.selected,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
 
   final bool selected;
   final String title;
@@ -181,20 +251,33 @@ class _KindTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = UphaarPalette.of(context);
     return Material(
-      color: selected ? const Color(0xFFDCEADF) : const Color(0xFFFFFBF6),
-      borderRadius: BorderRadius.circular(16),
+      color: selected ? p.sage : p.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: selected ? p.onSage.withValues(alpha: 0.25) : p.border),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: selected ? p.onSage : p.ink,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(body),
+              Text(
+                body,
+                style: TextStyle(color: selected ? p.onSage.withValues(alpha: 0.85) : p.muted),
+              ),
             ],
           ),
         ),
@@ -220,21 +303,54 @@ class _PrivacyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = UphaarPalette.of(context);
     final anonymousOn = selected && anonymous;
     return Material(
-      color: anonymousOn ? const Color(0xFF2C3154) : selected ? const Color(0xFFDCEADF) : const Color(0xFFFFFBF6),
-      borderRadius: BorderRadius.circular(16),
+      color: anonymousOn
+          ? p.deep
+          : selected
+          ? p.sage
+          : p.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: anonymousOn
+              ? p.deep
+              : selected
+              ? p.onSage.withValues(alpha: 0.25)
+              : p.border,
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: anonymousOn ? Colors.white : const Color(0xFF24312C))),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: anonymousOn
+                      ? p.onDeep
+                      : selected
+                      ? p.onSage
+                      : p.ink,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(body, style: TextStyle(color: anonymousOn ? const Color(0xFFF4EFE6) : const Color(0xFF4E5A54))),
+              Text(
+                body,
+                style: TextStyle(
+                  color: anonymousOn
+                      ? p.onDeep.withValues(alpha: 0.86)
+                      : selected
+                      ? p.onSage.withValues(alpha: 0.86)
+                      : p.muted,
+                ),
+              ),
             ],
           ),
         ),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
+import { BrandMark } from "@/components/brand-mark";
 import { Portrait } from "@/components/portrait";
 
 export async function SiteHeader() {
@@ -7,9 +8,12 @@ export async function SiteHeader() {
 
   return (
     <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-5">
-      <Link href="/" className="inline-flex max-w-full flex-wrap items-baseline gap-x-2.5">
-        <span className="display text-2xl tracking-tight">Uphaar</span>
-        <span className="text-sm text-muted-foreground">Gifting, sorted</span>
+      <Link href="/" className="inline-flex max-w-full flex-wrap items-center gap-2.5">
+        <BrandMark size={28} />
+        <span className="inline-flex flex-wrap items-baseline gap-x-2.5">
+          <span className="display text-2xl tracking-tight">Uphaar</span>
+          <span className="text-sm text-muted-foreground">Gifting, sorted</span>
+        </span>
       </Link>
       <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <Link href="/home" className="py-1 text-muted-foreground hover:text-foreground">
