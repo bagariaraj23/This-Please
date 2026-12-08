@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="indigoNight" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#333A68"/>
+      <stop offset="100%" stop-color="#1E2242"/>
+    </radialGradient>
+    <linearGradient id="marigold" x1="140" y1="110" x2="372" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9C97B"/>
+      <stop offset="55%" stop-color="#E58B2B"/>
+      <stop offset="100%" stop-color="#C65D1E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#indigoNight)"/>
+  <circle cx="256" cy="256" r="190" fill="#E58B2B" fill-opacity="0.1"/>
+
+  <!-- Lotus-Ribbon Crown -->
+  <path d="M256 100 C272 130 278 154 256 178 C234 154 240 130 256 100 Z" fill="#F9C97B"/>
+  <path d="M256 178 C218 176 176 156 172 126 C170 104 200 100 226 126 C242 142 250 160 256 178 Z" fill="none" stroke="#F9C97B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 178 C294 176 336 156 340 126 C342 104 312 100 286 126 C270 142 262 160 256 178 Z" fill="none" stroke="#F9C97B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Gift Lid & U-shaped Vessel -->
+  <rect x="128" y="182" width="256" height="44" rx="16" fill="url(#marigold)"/>
+  <path d="M150 226 H362 V314 C362 374 314 414 256 414 C198 414 150 374 150 314 V226 Z" fill="#FDF7EE"/>
+
+  <!-- Terracotta Ribbon Band + Festive Star Seal -->
+  <rect x="239" y="182" width="34" height="232" fill="#C65D1E"/>
+  <circle cx="256" cy="296" r="28" fill="#24294A" stroke="#F9C97B" stroke-width="6"/>
+  <path d="M256 278 L261 291 L274 296 L261 301 L256 314 L251 301 L238 296 L251 291 Z" fill="#F9C97B"/>
+
+  <!-- Subtle Sparkles -->
+  <path d="M114 142 L118 152 L128 156 L118 160 L114 170 L110 160 L100 156 L110 152 Z" fill="#F9C97B" fill-opacity="0.85"/>
+  <path d="M398 142 L402 152 L412 156 L402 160 L398 170 L394 160 L384 156 L394 152 Z" fill="#F9C97B" fill-opacity="0.85"/>
+</svg>

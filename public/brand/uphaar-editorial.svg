@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="35%" cy="28%" r="75%">
+      <stop offset="0%" stop-color="#B1543D"/>
+      <stop offset="100%" stop-color="#8C3B28"/>
+    </radialGradient>
+    <linearGradient id="ribbonGold" x1="160" y1="120" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F2CDB7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGlow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" stroke="#F7F3EC" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Ribbon Bow Loops crowning the U-parcel -->
+  <path d="M256 172 C222 172 178 152 178 122 C178 98 208 90 232 114 C244 126 252 148 256 172 Z" fill="none" stroke="url(#ribbonGold)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 172 C290 172 334 152 334 122 C334 98 304 90 280 114 C268 126 260 148 256 172 Z" fill="none" stroke="url(#ribbonGold)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Parcel / Gift Lid -->
+  <rect x="122" y="176" width="268" height="46" rx="16" fill="#FFFBF6"/>
+
+  <!-- Architectural U-Cradle Gift Body -->
+  <path d="M144 222 H368 V316 C368 378 318 418 256 418 C194 418 144 378 144 316 V222 Z" fill="#F7F3EC"/>
+
+  <!-- Center Vertical Ribbon + Wax Seal Knot -->
+  <rect x="239" y="176" width="34" height="242" fill="#9A4632"/>
+  <rect x="144" y="274" width="224" height="28" fill="#9A4632" fill-opacity="0.22"/>
+  <circle cx="256" cy="288" r="24" fill="#F2CDB7" stroke="#9A4632" stroke-width="8"/>
+  <circle cx="256" cy="288" r="7" fill="#24312C"/>
+</svg>

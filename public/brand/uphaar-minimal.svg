@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="116" fill="#FAF9F6"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" stroke="#1E2522" stroke-opacity="0.1" stroke-width="3"/>
+
+  <!-- Outer minimal hairline seal -->
+  <circle cx="256" cy="264" r="168" stroke="#1E2522" stroke-opacity="0.12" stroke-width="3"/>
+
+  <!-- Monoline Geometric U-Ribbon Monogram -->
+  <path d="M168 184 V288 C168 342 206 382 256 382 C306 382 344 342 344 288 V184" stroke="#1E2522" stroke-width="26" stroke-linecap="round"/>
+
+  <!-- Minimalist Knot Crossbar & Bow -->
+  <path d="M142 184 H370" stroke="#8C3F2D" stroke-width="22" stroke-linecap="round"/>
+  <path d="M256 184 C228 184 198 164 198 138 C198 116 224 110 242 132 C250 142 254 162 256 184 Z" fill="none" stroke="#8C3F2D" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 184 C284 184 314 164 314 138 C314 116 288 110 270 132 C262 142 258 162 256 184 Z" fill="none" stroke="#8C3F2D" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="184" r="13" fill="#8C3F2D"/>
+</svg>

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../services/api_service.dart';
@@ -9,29 +10,39 @@ class AuthProvider extends ChangeNotifier {
   final ApiService api;
   Map<String, dynamic>? user;
   bool ready = false;
+  String? bootError;
 
   bool get signedIn => user != null;
 
   Future<void> boot() async {
-    final access = await api.tokens.readAccess();
-    if (access == null) {
+    try {
+      final access = await api.tokens.readAccess();
+      if (access == null) return;
+      try {
+        final me = await api.getJson('/api/users/me');
+        user = Map<String, dynamic>.from(me['user'] as Map);
+      } catch (error) {
+        final statusCode =
+            error is DioException ? error.response?.statusCode : null;
+        if (statusCode == null || statusCode == 429 || statusCode >= 500) {
+          bootError = api.messageOf(error);
+        } else {
+          await api.tokens.clear();
+          api.clearCachedMedia();
+        }
+        user = null;
+      }
+    } finally {
       ready = true;
       notifyListeners();
-      return;
     }
-    try {
-      final me = await api.getJson('/api/users/me');
-      user = Map<String, dynamic>.from(me['user'] as Map);
-    } catch (_) {
-      await api.tokens.clear();
-      user = null;
-    }
-    ready = true;
-    notifyListeners();
   }
 
   Future<void> login(String email, String password) async {
-    final data = await api.postJson('/api/auth/login', {'email': email, 'password': password});
+    final data = await api.postJson('/api/auth/login', {
+      'email': email,
+      'password': password,
+    });
     await _keep(data);
   }
 
@@ -49,7 +60,9 @@ class AuthProvider extends ChangeNotifier {
     final result = await GoogleSignInService().signInWithAccountPicker();
     if (result is GoogleSignInNativeCancelled) return false;
     if (result is! GoogleSignInNativeSuccess) {
-      final message = result is GoogleSignInNativeFailure ? result.message : 'Google sign-in failed.';
+      final message = result is GoogleSignInNativeFailure
+          ? result.message
+          : 'Google sign-in failed.';
       throw Exception(message);
     }
     final data = await api.postJson('/api/auth/google', {
@@ -76,7 +89,9 @@ class AuthProvider extends ChangeNotifier {
     final result = await GoogleSignInService().signInWithAccountPicker();
     if (result is GoogleSignInNativeCancelled) return;
     if (result is! GoogleSignInNativeSuccess) {
-      final message = result is GoogleSignInNativeFailure ? result.message : 'Google sign-in failed.';
+      final message = result is GoogleSignInNativeFailure
+          ? result.message
+          : 'Google sign-in failed.';
       throw Exception(message);
     }
     await api.postJson('/api/auth/link-google', {'idToken': result.idToken});
@@ -96,13 +111,30 @@ class AuthProvider extends ChangeNotifier {
       await api.postJson('/api/auth/logout', {'refreshToken': refresh ?? ''});
     } catch (_) {}
     await api.tokens.clear();
+    api.clearCachedMedia();
     user = null;
+    bootError = null;
     notifyListeners();
   }
 
   Future<void> _keep(Map<String, dynamic> data) async {
-    await api.tokens.save(data['accessToken'] as String, data['refreshToken'] as String);
+    api.clearCachedMedia();
+    await api.tokens.save(
+      data['accessToken'] as String,
+      data['refreshToken'] as String,
+    );
     user = Map<String, dynamic>.from(data['user'] as Map);
+    bootError = null;
+    notifyListeners();
+  }
+
+  void clearBootError() {
+    bootError = null;
+    notifyListeners();
+  }
+
+  void applyUser(Map<String, dynamic> updated) {
+    user = {...?user, ...updated};
     notifyListeners();
   }
 }

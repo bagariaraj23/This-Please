@@ -76,6 +76,7 @@ class ApiService {
             }
           } else if (refresh != null && await tokens.readRefresh() == refresh) {
             await tokens.clear();
+            clearCachedMedia();
           }
         }
         handler.next(error);
@@ -85,6 +86,32 @@ class ApiService {
 
   final TokenStore tokens;
   late final Dio dio;
+  final Map<String, Uint8List> _imageCache = {};
+
+  void clearCachedMedia([String pathPrefix = '']) {
+    _imageCache.removeWhere((key, _) => key.startsWith(pathPrefix));
+  }
+
+  Future<Uint8List?> fetchProtectedBytes(String path) async {
+    final cached = _imageCache[path];
+    if (cached != null) return cached;
+    try {
+      final response = await dio.get<List<int>>(
+        path,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) return null;
+      final bytes = Uint8List.fromList(data);
+      if (_imageCache.length > 60) {
+        _imageCache.remove(_imageCache.keys.first);
+      }
+      _imageCache[path] = bytes;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<bool> _refreshOnce() {
     final existing = _refreshing;

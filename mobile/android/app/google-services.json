@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "655862847264",
+    "project_id": "uphaar-3f85b",
+    "storage_bucket": "uphaar-3f85b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655862847264:android:df17d4f7faaf574537e945",
+        "android_client_info": {
+          "package_name": "app.uphaar.uphaar"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "655862847264-bcs6edbv1k3rph313ounn5epi7cfoslj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.uphaar.uphaar",
+            "certificate_hash": "0e833018626243bded99f52df01eb5a17529ee3d"
+          }
+        },
+        {
+          "client_id": "655862847264-t4uv4e2fi8pmlcm1ev4isodhjtrst7ji.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClYqVSY0vVstlGx9eT0W3hXG49herANXY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "655862847264-t4uv4e2fi8pmlcm1ev4isodhjtrst7ji.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
