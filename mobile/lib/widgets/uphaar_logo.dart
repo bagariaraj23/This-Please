@@ -4,11 +4,7 @@ import '../theme/uphaar_theme.dart';
 
 /// Vector brand mark rendered cleanly at any size for all 3 configurable Uphaar themes.
 class UphaarLogo extends StatelessWidget {
-  const UphaarLogo({
-    super.key,
-    this.size = 48,
-    this.preset,
-  });
+  const UphaarLogo({super.key, this.size = 48, this.preset});
 
   final double size;
   final UphaarBrandPreset? preset;
@@ -19,9 +15,7 @@ class UphaarLogo extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _UphaarLogoPainter(activePreset),
-      ),
+      child: CustomPaint(painter: _UphaarLogoPainter(activePreset)),
     );
   }
 }
@@ -47,7 +41,10 @@ class UphaarBrandLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = preset != null
-        ? UphaarPalette.forPreset(preset!)
+        ? UphaarPalette.forPresetBrightness(
+            preset!,
+            Theme.of(context).brightness,
+          )
         : UphaarPalette.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,

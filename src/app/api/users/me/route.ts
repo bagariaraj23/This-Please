@@ -23,11 +23,13 @@ const patchSchema = z.object({
 export async function GET(request: Request) {
   const viewer = await getViewer(request);
   if (!viewer) return error("Sign in to see your page.", 401);
-  const occasions = await listOccasionsFor(viewer.id);
-  const wishes = await prisma.wishlistItem.findMany({
-    where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [occasions, wishes] = await Promise.all([
+    listOccasionsFor(viewer.id),
+    prisma.wishlistItem.findMany({
+      where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
   return json({
     user: viewer,
     occasions,

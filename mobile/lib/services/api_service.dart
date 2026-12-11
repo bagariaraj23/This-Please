@@ -49,7 +49,8 @@ class ApiService {
   ApiService(this.tokens) {
     dio = Dio(BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 12),
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 20),
       headers: {'content-type': 'application/json'},
     ));
     dio.interceptors.add(InterceptorsWrapper(

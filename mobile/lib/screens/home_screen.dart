@@ -69,7 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const UphaarBrandLockup(logoSize: 34, titleSize: 19, subtitleSize: 11.5),
+        title: const UphaarBrandLockup(
+          logoSize: 34,
+          titleSize: 19,
+          subtitleSize: 11.5,
+        ),
         centerTitle: false,
         actions: [
           Padding(
@@ -81,7 +85,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 message: 'Your page',
                 child: UphaarPortrait(
                   name: displayName,
-                  src: hasAvatar && handle.isNotEmpty ? '/api/users/$handle/avatar' : '',
+                  src: hasAvatar && handle.isNotEmpty
+                      ? '/api/users/$handle/avatar'
+                      : '',
                   size: 36,
                 ),
               ),
@@ -135,6 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                 ],
               ),
+              const SizedBox(height: 12),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 22),
@@ -220,7 +227,10 @@ class _HomeScreenState extends State<HomeScreen> {
               UphaarSurfaceCard(
                 color: p.sage,
                 borderColor: Colors.transparent,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
                 onTap: () => context.go('/me'),
                 child: Row(
                   children: [
@@ -283,11 +293,7 @@ class _HomeHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.card_giftcard_rounded,
-            color: p.deepAccent,
-            size: 30,
-          ),
+          Icon(Icons.card_giftcard_rounded, color: p.deepAccent, size: 30),
           const SizedBox(height: 14),
           Text(
             'Start with what you love.',
@@ -297,7 +303,10 @@ class _HomeHero extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Save the things you would be happy to receive. Share your page, and let your people choose well.',
-            style: TextStyle(color: p.onDeep.withValues(alpha: 0.86), height: 1.5),
+            style: TextStyle(
+              color: p.onDeep.withValues(alpha: 0.86),
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(

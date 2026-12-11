@@ -65,7 +65,7 @@ class UphaarSurfaceCard extends StatelessWidget {
   const UphaarSurfaceCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(20),
     this.color,
     this.borderColor,
     this.radius = 22,
@@ -243,10 +243,7 @@ class UphaarPortrait extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: p.surfaceTint,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: p.surfaceTint, shape: BoxShape.circle),
         child: UphaarMediaImage(
           src: src,
           width: size,
@@ -597,7 +594,10 @@ class UphaarThemeSwitcher extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: UphaarBrandPreset.values.map((preset) {
-          final palette = UphaarPalette.forPreset(preset);
+          final palette = UphaarPalette.forPresetBrightness(
+            preset,
+            Theme.of(context).brightness,
+          );
           final selected = preset == active;
           return ChoiceChip(
             selected: selected,
@@ -611,13 +611,18 @@ class UphaarThemeSwitcher extends StatelessWidget {
 
     return Column(
       children: UphaarBrandPreset.values.map((preset) {
-        final palette = UphaarPalette.forPreset(preset);
+        final palette = UphaarPalette.forPresetBrightness(
+          preset,
+          Theme.of(context).brightness,
+        );
         final selected = preset == active;
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: UphaarSurfaceCard(
             padding: const EdgeInsets.all(14),
-            color: selected ? palette.primarySoft.withValues(alpha: 0.45) : null,
+            color: selected
+                ? palette.primarySoft.withValues(alpha: 0.45)
+                : null,
             borderColor: selected ? palette.primary : null,
             radius: 18,
             onTap: () => _selectPreset(context, themeProvider, preset),
@@ -701,7 +706,7 @@ class _SwatchDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.black12),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.4)),
       ),
     );
   }

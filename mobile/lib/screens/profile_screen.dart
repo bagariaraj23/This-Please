@@ -9,7 +9,6 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
 import '../widgets/uphaar_components.dart';
-import 'splash_screen.dart';
 
 const _months = [
   'January',
@@ -145,18 +144,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     try {
       final api = context.read<ApiService>();
-      final response = await api.dio.patch('/api/users/me', data: {
-        'displayName': _name.text.trim(),
-        'bio': _bio.text.trim(),
-        'likes': _likes.text.trim(),
-        'dislikes': _dislikes.text.trim(),
-        'sizes': _sizes.text.trim(),
-        'city': _city.text.trim(),
-        'giftNote': _giftNote.text.trim(),
-        'birthdayDay': _birthdayDay,
-        'birthdayMonth': _birthdayMonth,
-        'listed': _listed,
-      });
+      final response = await api.dio.patch(
+        '/api/users/me',
+        data: {
+          'displayName': _name.text.trim(),
+          'bio': _bio.text.trim(),
+          'likes': _likes.text.trim(),
+          'dislikes': _dislikes.text.trim(),
+          'sizes': _sizes.text.trim(),
+          'city': _city.text.trim(),
+          'giftNote': _giftNote.text.trim(),
+          'birthdayDay': _birthdayDay,
+          'birthdayMonth': _birthdayMonth,
+          'listed': _listed,
+        },
+      );
       if (response.data is Map && (response.data as Map)['user'] is Map) {
         final updated = Map<String, dynamic>.from(
           (response.data as Map)['user'] as Map,
@@ -165,9 +167,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       if (!mounted) return;
       setState(() => _message = 'Saved. Friends can read this on your page.');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile saved.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile saved.')));
     } catch (error) {
       if (!mounted) return;
       setState(() => _message = context.read<ApiService>().messageOf(error));
@@ -183,9 +184,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final url = '$root/u/$handle';
     await Clipboard.setData(ClipboardData(text: url));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied $url')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Copied $url')));
   }
 
   Future<void> _removeWish(String id) async {
@@ -195,9 +195,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _wishes = _wishes.where((w) => w['id'] != id).toList();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Removed from your shelf.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Removed from your shelf.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -218,9 +218,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _wishes = [added, ..._wishes];
       _shelfError = '';
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Added to your shelf.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Added to your shelf.')));
   }
 
   String _wishImageSrc(Map<String, dynamic> wish) {
@@ -258,12 +257,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Your page'),
         actions: [
-          if (handle.isNotEmpty)
-            IconButton(
-              tooltip: 'Copy page link',
-              onPressed: () => _copyPageLink(handle),
-              icon: const Icon(Icons.ios_share_rounded),
-            ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: () => auth.logout(),
+            icon: const Icon(Icons.logout_rounded),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
@@ -324,7 +323,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.favorite_border_rounded,
                 label: 'Likes',
                 value: _likes.text.trim(),
-                emptyText: 'Nothing listed yet — add coffee, books, or hobbies.',
+                emptyText:
+                    'Nothing listed yet — add coffee, books, or hobbies.',
               ),
               const Divider(height: 24),
               _FactRow(
@@ -358,9 +358,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         UphaarSectionLabel(
           kicker: 'On your shelf',
           title: 'Things I’d love',
-          subtitle:
-              'Not a list for one occasion. When a friend picks something up, it shows as taken — and you do not see who.',
+          subtitle: 'Not a list for one occasion. When a friend picks something up, it shows as taken — and you do not see who.',
           trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
             onPressed: _openAddWishSheet,
             icon: const Icon(Icons.add_rounded, size: 18),
             label: const Text('Add wish'),
@@ -467,7 +470,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     flex: 3,
                     child: DropdownButtonFormField<int?>(
                       initialValue: _birthdayMonth,
-                      decoration: const InputDecoration(labelText: 'Birthday month'),
+                      decoration: const InputDecoration(
+                        labelText: 'Birthday month',
+                      ),
                       items: [
                         const DropdownMenuItem<int?>(
                           value: null,
@@ -497,10 +502,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Text('Skip'),
                         ),
                         for (var d = 1; d <= 31; d++)
-                          DropdownMenuItem<int?>(
-                            value: d,
-                            child: Text('$d'),
-                          ),
+                          DropdownMenuItem<int?>(value: d, child: Text('$d')),
                       ],
                       onChanged: (value) => setState(() {
                         _birthdayDay = value;
@@ -617,46 +619,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        UphaarSectionLabel(
+        const UphaarSectionLabel(
           kicker: 'Brand & theme',
           title: 'Choose your look',
-          subtitle: 'Switch between all three Uphaar logos, palettes, and splash designs.',
-          trailing: TextButton(
-            onPressed: () {
-              showDialog<void>(
-                context: context,
-                builder: (dialogContext) => Dialog.fullscreen(
-                  child: Stack(
-                    children: [
-                      const SplashScreen(),
-                      SafeArea(
-                        child: Align(
-                          alignment: Alignment.topRight,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: FilledButton.tonalIcon(
-                              onPressed: () => Navigator.of(dialogContext).pop(),
-                              icon: const Icon(Icons.close_rounded),
-                              label: const Text('Close preview'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-            child: const Text('Preview splash'),
-          ),
+          subtitle:
+              'Pick a logo and palette. Light and dark follow your phone.',
         ),
         const SizedBox(height: 12),
         const UphaarThemeSwitcher(),
         const SizedBox(height: 20),
-        const UphaarSectionLabel(
-          kicker: 'Account',
-          title: 'How you sign in',
-        ),
+        const UphaarSectionLabel(kicker: 'Account', title: 'How you sign in'),
         const SizedBox(height: 12),
         UphaarSurfaceCard(
           padding: const EdgeInsets.all(18),
@@ -665,7 +637,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.alternate_email_rounded, color: p.primary, size: 20),
+                  Icon(
+                    Icons.alternate_email_rounded,
+                    color: p.primary,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -917,14 +893,18 @@ class _SegmentedTabs extends StatelessWidget {
                 onTap: () => onSelected(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: selected == i ? p.card : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: selected == i
                         ? [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
+                              color: UphaarPalette.of(context).ink
+                                  .withValues(alpha: 0.06),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -938,7 +918,9 @@ class _SegmentedTabs extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: selected == i ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected == i
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: selected == i ? p.ink : p.muted,
                     ),
                   ),
@@ -1018,7 +1000,8 @@ class _ShelfWishCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = UphaarPalette.of(context);
     final status = wish['status'] as String? ?? 'OPEN';
-    final taken = status == 'CLAIMED' || status == 'SELECTED' || status == 'PURCHASED';
+    final taken =
+        status == 'CLAIMED' || status == 'SELECTED' || status == 'PURCHASED';
     final merchant = wish['merchant'] as String? ?? '';
     final note = wish['note'] as String? ?? '';
     final amountPaise = (wish['amountPaise'] as num?) ?? 0;
@@ -1125,12 +1108,13 @@ class _AddWishSheetState extends State<_AddWishSheet> {
         if (img.isNotEmpty) _imageUrl = img;
         if (m.isNotEmpty) _merchant = m;
         if (rupees is num) _amount.text = '${rupees.round()}';
-        _pullNote = (product['detail'] as String?) ??
+        _pullNote =
+            (product['detail'] as String?) ??
             (img.isNotEmpty
                 ? 'Filled in from the link.'
                 : rupees != null
-                    ? 'Got the name and price.'
-                    : 'Got the name. Enter the price in rupees.');
+                ? 'Got the name and price.'
+                : 'Got the name. Enter the price in rupees.');
       });
     } catch (error) {
       if (!mounted) return;
@@ -1169,9 +1153,8 @@ class _AddWishSheetState extends State<_AddWishSheet> {
       );
       final wish = result['wish'];
       if (!mounted) return;
-      Navigator.of(context).pop(
-        wish is Map ? Map<String, dynamic>.from(wish) : null,
-      );
+      Navigator.of(context)
+          .pop(wish is Map ? Map<String, dynamic>.from(wish) : null);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = context.read<ApiService>().messageOf(error));
@@ -1182,13 +1165,12 @@ class _AddWishSheetState extends State<_AddWishSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final p = UphaarPalette.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        24 + MediaQuery.of(context).viewInsets.bottom,
+        24,
+        12,
+        24,
+        32 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1242,7 +1224,9 @@ class _AddWishSheetState extends State<_AddWishSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _title.text.isEmpty ? 'Product preview' : _title.text,
+                            _title.text.isEmpty
+                                ? 'Product preview'
+                                : _title.text,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -1259,19 +1243,21 @@ class _AddWishSheetState extends State<_AddWishSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Name'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Price in rupees (₹)'),
+              decoration: const InputDecoration(
+                labelText: 'Price in rupees (₹)',
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _note,
               decoration: const InputDecoration(
@@ -1280,10 +1266,13 @@ class _AddWishSheetState extends State<_AddWishSheet> {
               ),
             ),
             if (_error.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(_error, style: TextStyle(color: p.primary)),
+              const SizedBox(height: 14),
+              Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _submit,
               child: Text(_saving ? 'Adding…' : 'Add to my shelf'),

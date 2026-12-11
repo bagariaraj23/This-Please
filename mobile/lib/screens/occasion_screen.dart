@@ -78,7 +78,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
     }
   }
 
-  Future<void> _act(Future<void> Function() task, {String? successMessage}) async {
+  Future<void> _act(
+    Future<void> Function() task, {
+    String? successMessage,
+  }) async {
     setState(() {
       _busy = true;
       _error = '';
@@ -87,9 +90,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
       await task();
       await _load();
       if (successMessage != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(successMessage)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(successMessage)));
       }
     } catch (error) {
       if (!mounted) return;
@@ -102,9 +104,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
   Future<void> _copyText(String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(label)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label)));
   }
 
   String _shareUrl() {
@@ -256,15 +256,20 @@ class _OccasionScreenState extends State<OccasionScreen> {
                           children: [
                             Text(
                               '${linkedProfile['displayName']}\'s page',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              (linkedProfile['likes'] as String?)?.isNotEmpty == true
+                              (linkedProfile['likes'] as String?)?.isNotEmpty ==
+                                      true
                                   ? 'Likes ${linkedProfile['likes']}'
-                                  : (linkedProfile['city'] as String?)?.isNotEmpty == true
-                                      ? linkedProfile['city'] as String
-                                      : 'Linked Uphaar profile',
+                                  : (linkedProfile['city'] as String?)
+                                            ?.isNotEmpty ==
+                                        true
+                                  ? linkedProfile['city'] as String
+                                  : 'Linked Uphaar profile',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall,
@@ -300,8 +305,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
                 extra: isOrganizer && !isHonoree
                     ? privacy['organizerLine'] as String?
                     : (!isHonoree && signedIn
-                        ? privacy['gifterLine'] as String?
-                        : null),
+                          ? privacy['gifterLine'] as String?
+                          : null),
               ),
               const SizedBox(height: 16),
               UphaarPotRing(
@@ -325,7 +330,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
                               }
                               _chip(occasion, goals, anonymous, privacy);
                             },
-                      icon: const Icon(Icons.volunteer_activism_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.volunteer_activism_outlined,
+                        size: 18,
+                      ),
                       label: const Text('Chip in'),
                     ),
                   if ((isHonoree || isOrganizer) && open)
@@ -345,12 +353,13 @@ class _OccasionScreenState extends State<OccasionScreen> {
                       onPressed: _busy
                           ? null
                           : () => _act(
-                                () => context.read<ApiService>().postJson(
-                                      '/api/occasions/${widget.code}/claim-honoree',
-                                      {'token': view['receiverClaimToken']},
-                                    ),
-                                successMessage: 'This list is now on your account.',
+                              () => context.read<ApiService>().postJson(
+                                '/api/occasions/${widget.code}/claim-honoree',
+                                {'token': view['receiverClaimToken']},
                               ),
+                              successMessage:
+                                  'This list is now on your account.',
+                            ),
                       icon: const Icon(Icons.verified_outlined, size: 18),
                       label: const Text('This list is mine'),
                     ),
@@ -364,7 +373,11 @@ class _OccasionScreenState extends State<OccasionScreen> {
                   radius: 16,
                   child: Row(
                     children: [
-                      Icon(Icons.lock_outline_rounded, color: p.primary, size: 20),
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        color: p.primary,
+                        size: 20,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -394,7 +407,11 @@ class _OccasionScreenState extends State<OccasionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.card_giftcard_outlined, color: p.primary, size: 28),
+                      Icon(
+                        Icons.card_giftcard_outlined,
+                        color: p.primary,
+                        size: 28,
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         'Nothing on the list yet',
@@ -405,8 +422,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
                         selfList || isHonoree
                             ? 'Paste a shop link for something you would love to receive.'
                             : isOrganizer
-                                ? 'Add a few products from any shop, or wait for them to add their own.'
-                                : 'The person this is for adds what they would like here.',
+                            ? 'Add a few products from any shop, or wait for them to add their own.'
+                            : 'The person this is for adds what they would like here.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -429,7 +446,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
                   'Gifts',
                   gifts
                       .where(
-                        (item) => !_priceBands.any((b) => b.$1 == item['priceBand']),
+                        (item) =>
+                            !_priceBands.any((b) => b.$1 == item['priceBand']),
                       )
                       .toList(),
                   isHonoree,
@@ -475,7 +493,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
                 ),
                 const SizedBox(height: 12),
                 UphaarSurfaceCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: breakdown.isEmpty
                       ? Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -489,32 +510,43 @@ class _OccasionScreenState extends State<OccasionScreen> {
                             for (var i = 0; i < breakdown.length; i++) ...[
                               if (i > 0) const Divider(),
                               Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
                                 child: Row(
                                   children: [
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            (breakdown[i] as Map)['contributor']
-                                                ['displayName'] as String,
+                                            (breakdown[i]
+                                                    as Map)['contributor']['displayName']
+                                                as String,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
-                                          if (((breakdown[i] as Map)['note'] as String?)
+                                          if (((breakdown[i] as Map)['note']
+                                                      as String?)
                                                   ?.isNotEmpty ==
                                               true)
                                             Text(
-                                              (breakdown[i] as Map)['note'] as String,
-                                              style: Theme.of(context).textTheme.bodySmall,
+                                              (breakdown[i] as Map)['note']
+                                                  as String,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall,
                                             ),
                                         ],
                                       ),
                                     ),
                                     Text(
-                                      inr((breakdown[i] as Map)['amountPaise'] as num),
+                                      inr(
+                                        (breakdown[i] as Map)['amountPaise']
+                                            as num,
+                                      ),
                                       style: TextStyle(
                                         color: p.primary,
                                         fontWeight: FontWeight.w700,
@@ -600,8 +632,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
                             ),
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
-                              onPressed: () =>
-                                  _copyText(_freshInvite, 'Copied private invite link'),
+                              onPressed: () => _copyText(
+                                _freshInvite,
+                                'Copied private invite link',
+                              ),
                               icon: const Icon(Icons.copy_rounded, size: 16),
                               label: const Text('Copy private link'),
                             ),
@@ -619,7 +653,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
                                               {},
                                             );
                                         final token =
-                                            res['receiverClaimToken'] as String?;
+                                            res['receiverClaimToken']
+                                                as String?;
                                         if (token != null && mounted) {
                                           setState(() {
                                             _freshInvite =
@@ -628,15 +663,22 @@ class _OccasionScreenState extends State<OccasionScreen> {
                                         }
                                       } catch (error) {
                                         if (mounted) {
-                                          setState(() => _error = context
-                                              .read<ApiService>()
-                                              .messageOf(error));
+                                          setState(
+                                            () => _error = context
+                                                .read<ApiService>()
+                                                .messageOf(error),
+                                          );
                                         }
                                       } finally {
-                                        if (mounted) setState(() => _busy = false);
+                                        if (mounted) {
+                                          setState(() => _busy = false);
+                                        }
                                       }
                                     },
-                              icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                              icon: const Icon(
+                                Icons.vpn_key_outlined,
+                                size: 18,
+                              ),
                               label: const Text('Make a new private link'),
                             ),
                         ],
@@ -706,16 +748,19 @@ class _OccasionScreenState extends State<OccasionScreen> {
                 return;
               }
               _act(
-                () => context
-                    .read<ApiService>()
-                    .postJson('/api/items/${item['id']}/claim', {}),
-                successMessage: 'Marked as yours. Nobody else will double-buy it.',
+                () => context.read<ApiService>().postJson(
+                  '/api/items/${item['id']}/claim',
+                  {},
+                ),
+                successMessage:
+                    'Marked as yours. Nobody else will double-buy it.',
               );
             },
             onRelease: () => _act(
-              () => context
-                  .read<ApiService>()
-                  .postJson('/api/items/${item['id']}/release', {}),
+              () => context.read<ApiService>().postJson(
+                '/api/items/${item['id']}/release',
+                {},
+              ),
               successMessage: 'Put back on the list.',
             ),
           ),
@@ -724,7 +769,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
     ];
   }
 
-  String _roleDescription(Map<String, dynamic> view, Map<String, dynamic> occasion) {
+  String _roleDescription(
+    Map<String, dynamic> view,
+    Map<String, dynamic> occasion,
+  ) {
     if (view['selfList'] == true) {
       return 'This is your list. Add what you want — you see what is taken, not who is bringing it.';
     }
@@ -756,7 +804,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
             const Text(
               'New gifts and chip-ins will stop. Existing items stay on the page.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: note,
               maxLines: 2,
@@ -782,9 +830,9 @@ class _OccasionScreenState extends State<OccasionScreen> {
     if (ok != true || !mounted) return;
     await _act(
       () => context.read<ApiService>().postJson(
-            '/api/occasions/${widget.code}/settle',
-            {'note': note.text.trim()},
-          ),
+        '/api/occasions/${widget.code}/settle',
+        {'note': note.text.trim()},
+      ),
       successMessage: 'List closed.',
     );
   }
@@ -808,11 +856,14 @@ class _OccasionScreenState extends State<OccasionScreen> {
     Map privacy, {
     String? initialGoalId,
   }) async {
-    final suggested = ((occasion['suggestedPaise'] as List?) ?? [50000, 150000, 300000])
-        .map((v) => (v as num).round())
-        .toList();
+    final suggested =
+        ((occasion['suggestedPaise'] as List?) ?? [50000, 150000, 300000])
+            .map((v) => (v as num).round())
+            .toList();
     final defaultPaise = suggested.length > 1 ? suggested[1] : suggested.first;
-    final amount = TextEditingController(text: '${(defaultPaise / 100).round()}');
+    final amount = TextEditingController(
+      text: '${(defaultPaise / 100).round()}',
+    );
     final note = TextEditingController();
     String? selectedGoalId = initialGoalId;
 
@@ -825,10 +876,10 @@ class _OccasionScreenState extends State<OccasionScreen> {
           builder: (sheetContext, setSheetState) {
             return Padding(
               padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                24 + MediaQuery.of(sheetContext).viewInsets.bottom,
+                24,
+                12,
+                24,
+                32 + MediaQuery.of(sheetContext).viewInsets.bottom,
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -842,7 +893,9 @@ class _OccasionScreenState extends State<OccasionScreen> {
                     const SizedBox(height: 12),
                     UphaarPrivacyBanner(
                       anonymous: anonymous,
-                      title: anonymous ? 'Anonymous pot' : 'Visible to the receiver',
+                      title: anonymous
+                          ? 'Anonymous pot'
+                          : 'Visible to the receiver',
                       body: anonymous
                           ? 'Pay whatever you like. Nobody sees that it was you.'
                           : (privacy['gifterLine'] as String? ?? ''),
@@ -861,7 +914,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextField(
                       controller: amount,
                       keyboardType: TextInputType.number,
@@ -869,7 +922,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
                         labelText: 'Amount in rupees (₹)',
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextField(
                       controller: note,
                       decoration: const InputDecoration(
@@ -877,7 +930,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
                       ),
                     ),
                     if (goals.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       DropdownButtonFormField<String?>(
                         initialValue: selectedGoalId,
                         decoration: const InputDecoration(
@@ -894,7 +947,8 @@ class _OccasionScreenState extends State<OccasionScreen> {
                               child: Text(g['title'] as String),
                             ),
                         ],
-                        onChanged: (v) => setSheetState(() => selectedGoalId = v),
+                        onChanged: (v) =>
+                            setSheetState(() => selectedGoalId = v),
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -977,8 +1031,8 @@ class _GiftCard extends StatelessWidget {
     final stampLabel = you
         ? 'You are bringing this'
         : claimer != null
-            ? 'Being brought by ${claimer['displayName']}'
-            : 'Taken';
+        ? 'Being brought by ${claimer['displayName']}'
+        : 'Taken';
 
     return UphaarSurfaceCard(
       padding: const EdgeInsets.all(14),
@@ -1212,12 +1266,13 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
         if (img.isNotEmpty) _imageUrl = img;
         if (m.isNotEmpty) _merchant = m;
         if (rupees is num) _amount.text = '${rupees.round()}';
-        _pullNote = (product['detail'] as String?) ??
+        _pullNote =
+            (product['detail'] as String?) ??
             (img.isNotEmpty
                 ? 'Filled in from the link.'
                 : rupees != null
-                    ? 'Got the name and price.'
-                    : 'Got the name. Enter the price in rupees.');
+                ? 'Got the name and price.'
+                : 'Got the name. Enter the price in rupees.');
       });
     } catch (error) {
       if (!mounted) return;
@@ -1267,13 +1322,12 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final p = UphaarPalette.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        24 + MediaQuery.of(context).viewInsets.bottom,
+        24,
+        12,
+        24,
+        32 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1327,7 +1381,9 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _title.text.isEmpty ? 'Product preview' : _title.text,
+                            _title.text.isEmpty
+                                ? 'Product preview'
+                                : _title.text,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -1344,19 +1400,21 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Name'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Price in rupees (₹)'),
+              decoration: const InputDecoration(
+                labelText: 'Price in rupees (₹)',
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1373,7 +1431,7 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: _note,
               decoration: const InputDecoration(
@@ -1382,10 +1440,13 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
               ),
             ),
             if (_error.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(_error, style: TextStyle(color: p.primary)),
+              const SizedBox(height: 14),
+              Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _submit,
               child: Text(_saving ? 'Adding…' : 'Add to the list'),

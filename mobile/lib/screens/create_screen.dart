@@ -48,38 +48,38 @@ class _CreateScreenState extends State<CreateScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('New list')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
         children: [
           Text(
             'What are people giving?',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           const Text(
             'A product list, a swap, or a fund. Paste shop links after the list exists.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           _KindTile(
             selected: _kind == 'GIFTS',
             title: 'Gifts for someone',
             body: 'They name the products. One person claims each one.',
             onTap: () => setState(() => _kind = 'GIFTS'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _KindTile(
             selected: _kind == 'SWAP',
             title: 'A swap',
             body: 'Everyone brings one thing. The list shows what is taken, not who took it.',
             onTap: () => setState(() => _kind = 'SWAP'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _KindTile(
             selected: _kind == 'FUND',
             title: 'A fund',
             body: 'Money toward one goal. Products are optional.',
             onTap: () => setState(() => _kind = 'FUND'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 24),
           if (_kind == 'GIFTS')
             DropdownButtonFormField(
               initialValue: _celebration,
@@ -106,6 +106,7 @@ class _CreateScreenState extends State<CreateScreen> {
               onChanged: (value) =>
                   setState(() => _celebration = value ?? _celebration),
             ),
+          if (_kind == 'GIFTS') const SizedBox(height: 16),
           TextField(
             controller: _title,
             decoration: InputDecoration(
@@ -114,6 +115,7 @@ class _CreateScreenState extends State<CreateScreen> {
                   : 'Name the list',
             ),
           ),
+          const SizedBox(height: 8),
           if (_kind == 'GIFTS')
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -121,7 +123,8 @@ class _CreateScreenState extends State<CreateScreen> {
               value: _self,
               onChanged: (value) => setState(() => _self = value),
             ),
-          if (_kind != 'GIFTS' || !_self)
+          if (_kind != 'GIFTS' || !_self) ...[
+            const SizedBox(height: 8),
             TextField(
               controller: _who,
               decoration: InputDecoration(
@@ -132,7 +135,9 @@ class _CreateScreenState extends State<CreateScreen> {
                     : 'Group name, optional',
               ),
             ),
-          if (_kind == 'GIFTS' && !_self)
+          ],
+          if (_kind == 'GIFTS' && !_self) ...[
+            const SizedBox(height: 16),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
@@ -141,11 +146,18 @@ class _CreateScreenState extends State<CreateScreen> {
                 helperText: 'Only this account can claim the list. It is not shown publicly.',
               ),
             ),
+          ],
+          const SizedBox(height: 16),
           TextField(
             controller: _note,
             decoration: const InputDecoration(
               labelText: 'A line for the group',
             ),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            'Who sees the money',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
           _PrivacyTile(
@@ -155,7 +167,7 @@ class _CreateScreenState extends State<CreateScreen> {
             anonymous: false,
             onTap: () => setState(() => _privacy = 'NAMED'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _PrivacyTile(
             selected: _privacy == 'ANONYMOUS',
             title: 'Anonymous pot',
@@ -165,10 +177,13 @@ class _CreateScreenState extends State<CreateScreen> {
           ),
           if (_error.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error),
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 24),
           FilledButton(
             onPressed: _busy
                 ? null
@@ -180,31 +195,25 @@ class _CreateScreenState extends State<CreateScreen> {
                     final api = context.read<ApiService>();
                     try {
                       final gifts = _kind == 'GIFTS';
-                      final result = await api.postJson(
-                        '/api/occasions',
-                        {
-                          'title': _title.text.trim(),
-                          'honoreeName': gifts
-                              ? (_self ? 'Me' : _who.text.trim())
-                              : (_who.text.trim().isEmpty
-                                    ? (_kind == 'SWAP'
-                                          ? 'The group'
-                                          : 'The fund')
-                                    : _who.text.trim()),
-                          if (gifts && !_self)
-                            'honoreeEmail': _email.text.trim(),
-                          'occasionType': gifts
-                              ? _celebration
-                              : (_kind == 'SWAP' ? 'SECRET_SANTA' : 'FUND'),
-                          'setting': 'PERSONAL',
-                          'note': _note.text,
-                          'potPrivacy': _privacy,
-                          'suggestedRupees': _kind == 'FUND'
-                              ? [500, 1000, 2000]
-                              : [500, 1500, 3000],
-                          'selfHonoree': gifts && _self,
-                        },
-                      );
+                      final result = await api.postJson('/api/occasions', {
+                        'title': _title.text.trim(),
+                        'honoreeName': gifts
+                            ? (_self ? 'Me' : _who.text.trim())
+                            : (_who.text.trim().isEmpty
+                                  ? (_kind == 'SWAP' ? 'The group' : 'The fund')
+                                  : _who.text.trim()),
+                        if (gifts && !_self) 'honoreeEmail': _email.text.trim(),
+                        'occasionType': gifts
+                            ? _celebration
+                            : (_kind == 'SWAP' ? 'SECRET_SANTA' : 'FUND'),
+                        'setting': 'PERSONAL',
+                        'note': _note.text,
+                        'potPrivacy': _privacy,
+                        'suggestedRupees': _kind == 'FUND'
+                            ? [500, 1000, 2000]
+                            : [500, 1500, 3000],
+                        'selfHonoree': gifts && _self,
+                      });
                       final token = result['receiverClaimToken'];
                       if (token is String && context.mounted) {
                         final link =
@@ -256,7 +265,9 @@ class _KindTile extends StatelessWidget {
       color: selected ? p.sage : p.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: selected ? p.onSage.withValues(alpha: 0.25) : p.border),
+        side: BorderSide(
+          color: selected ? p.onSage.withValues(alpha: 0.25) : p.border,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -276,7 +287,9 @@ class _KindTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 body,
-                style: TextStyle(color: selected ? p.onSage.withValues(alpha: 0.85) : p.muted),
+                style: TextStyle(
+                  color: selected ? p.onSage.withValues(alpha: 0.85) : p.muted,
+                ),
               ),
             ],
           ),

@@ -49,13 +49,15 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
     });
     try {
       await context.read<AuthProvider>().completeAccount(
-            displayName: _name.text.trim(),
-            handle: _handle.text.trim(),
-            password: _password.text,
-          );
+        displayName: _name.text.trim(),
+        handle: _handle.text.trim(),
+        password: _password.text,
+      );
       if (mounted) context.go('/');
     } catch (error) {
-      if (mounted) setState(() => _error = context.read<ApiService>().messageOf(error));
+      if (mounted) {
+        setState(() => _error = context.read<ApiService>().messageOf(error));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -64,14 +66,31 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Finish the account'), automaticallyImplyLeading: false),
+      appBar: AppBar(
+        title: const Text('Finish the account'),
+        automaticallyImplyLeading: false,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
         children: [
-          const Text('Google opened the account. Choose the name on your page, and a password, so you can also sign in with email.'),
+          const Text(
+            'Google opened the account. Choose the name on your page, and a password, so you can also sign in with email.',
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Your name'),
+            textCapitalization: TextCapitalization.words,
+          ),
           const SizedBox(height: 16),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Your name'), textCapitalization: TextCapitalization.words),
-          TextField(controller: _handle, decoration: const InputDecoration(labelText: 'Page name', helperText: 'This becomes the address of your page.')),
+          TextField(
+            controller: _handle,
+            decoration: const InputDecoration(
+              labelText: 'Page name',
+              helperText: 'This becomes the address of your page.',
+            ),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _password,
             obscureText: _obscure,
@@ -80,10 +99,15 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
               helperText: 'At least 8 characters, with upper and lower case and a number.',
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
               ),
             ),
           ),
+          const SizedBox(height: 16),
           TextField(
             controller: _confirm,
             obscureText: _obscure,
@@ -91,11 +115,17 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
           ),
           if (_error.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error, style: const TextStyle(color: Color(0xFF9A4632))),
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'One moment' : 'Finish account')),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: Text(_busy ? 'One moment' : 'Finish account'),
+          ),
           TextButton(
             onPressed: _busy
                 ? null
