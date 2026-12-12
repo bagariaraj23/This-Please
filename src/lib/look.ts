@@ -1,18 +1,17 @@
-/** The website's two looks. Christmas Cheer is the default in December until someone picks one. */
-export type Look = "classic" | "christmas";
+/**
+ * Look and mode on the website.
+ * - Look: "festive" (dress the site for the festival in season) or "classic". Festive is the default.
+ * - Mode: Auto, Light or Dark, kept in this browser.
+ */
+export type LookChoice = "festive" | "classic";
 
 export const LOOK_COOKIE = "uphaar_look";
+/** A developer's festival override. Only honoured where dev tools are on. */
+export const DEV_FESTIVAL_COOKIE = "uphaar_dev_festival";
 
-/** December through New Year's Day, in India. */
-export function isChristmasSeason(now = Date.now()) {
-  const ist = new Date(now + 5.5 * 60 * 60 * 1000);
-  const month = ist.getUTCMonth() + 1;
-  return month === 12 || (month === 1 && ist.getUTCDate() === 1);
-}
-
-export function resolveLook(saved: string | null | undefined, now = Date.now()): Look {
-  if (saved === "classic" || saved === "christmas") return saved;
-  return isChristmasSeason(now) ? "christmas" : "classic";
+/** Older builds saved "christmas" for the festive look; anything but an explicit "classic" is festive. */
+export function lookChoice(saved: string | null | undefined): LookChoice {
+  return saved === "classic" ? "classic" : "festive";
 }
 
 /** Runs before the page paints, so a dark phone never flashes light. It also marks the explicit choice. */

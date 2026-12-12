@@ -7,7 +7,8 @@ import { getSantaPublicPreview, getSantaView } from "@/lib/santa";
 import { normalizeSantaCode } from "@/lib/santa-draw";
 import { OpenInApp } from "@/components/open-in-app";
 import { SantaBoard } from "@/components/santa-board";
-import { SantaMark } from "@/components/santa-mark";
+import { FestivalMark } from "@/components/festival-mark";
+import { festivalById } from "@/lib/festivals";
 import { SantaJoinButton } from "@/components/santa-join-button";
 
 type Params = { params: Promise<{ code: string }> };
@@ -15,14 +16,14 @@ type Params = { params: Promise<{ code: string }> };
 /** WhatsApp, iMessage and others read these tags when someone pastes the link. They show only the public preview. */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { code } = await params;
-  const generic = { title: "Secret Santa — Uphaar" };
+  const generic = { title: "Gift exchange — Uphaar" };
   // The tags are another way to look a code up, so they follow the same limit as the page.
   const viewer = await getViewer();
   if (!(await santaLookupAllowed(viewer?.id ?? null))) return generic;
   const preview = await getSantaPublicPreview(code);
   if (!preview) return generic;
-  const title = `Join ${preview.organizer}’s Secret Santa`;
-  const description = `“${preview.title}” · ${preview.joined} joined. Draw names, keep it secret, and only your Santa sees your wishlist.`;
+  const title = `Join ${preview.organizer}’s ${preview.eventName}`;
+  const description = `“${preview.title}” · ${preview.joined} joined. Draw names, keep it secret, and only your giver sees your wishlist.`;
   return { title: `${title} — Uphaar`, description, openGraph: { title, description, type: "website", siteName: "Uphaar" }, twitter: { card: "summary", title, description } };
 }
 
@@ -36,7 +37,7 @@ export default async function SantaEventPage({ params }: Params) {
   if (viewer) {
     try {
       const view = await getSantaView(code, viewer);
-      if (view.preview) return <Landing code={view.code} title={view.title} organizer={view.organizer} joined={view.joined} canJoin={view.canJoin} status={view.status} signedIn />;
+      if (view.preview) return <Landing code={view.code} title={view.title} kind={view.kind} organizer={view.organizer} joined={view.joined} canJoin={view.canJoin} status={view.status} signedIn />;
       return <SantaBoard view={view} />;
     } catch {
       notFound();
@@ -49,16 +50,17 @@ export default async function SantaEventPage({ params }: Params) {
   return <Landing {...preview} signedIn={false} />;
 }
 
-function Landing(props: { code: string; title: string; organizer: string; joined: number; canJoin: boolean; status: string; signedIn: boolean }) {
+function Landing(props: { code: string; title: string; kind: string; eventName?: string; organizer: string; joined: number; canJoin: boolean; status: string; signedIn: boolean }) {
   const { code, title, organizer, joined, canJoin, signedIn } = props;
+  const f = festivalById(props.kind) ?? festivalById("christmas")!;
   return (
     <main className="mx-auto max-w-xl px-5 pb-24">
       <div className="santa-hero text-center">
-        <SantaMark size={84} className="mx-auto" />
+        <span className="mx-auto block w-fit"><FestivalMark festival={f} size={84} /></span>
         <p className="kicker kicker-gold mt-5">You are invited</p>
         <h1 className="mt-2 text-4xl sm:text-5xl">{title}</h1>
         <p className="muted mt-3 text-sm leading-6">
-          {organizer} is organizing a Secret Santa. {joined} {joined === 1 ? "person has" : "people have"} joined so far.
+          {organizer} is organizing a {f.copy.event}. {joined} {joined === 1 ? "person has" : "people have"} joined so far.
         </p>
         <div className="mt-6 flex flex-col items-center gap-3">
           {canJoin ? (
@@ -81,7 +83,7 @@ function Landing(props: { code: string; title: string; organizer: string; joined
         </div>
       </div>
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Secret Santa on Uphaar: one random loop, so everyone gives once and receives once. Only your Santa sees your wishlist.
+        {f.copy.event} on Uphaar: one random loop, so everyone gives once and receives once. Only your {f.copy.giver} sees your wishlist.
       </p>
     </main>
   );

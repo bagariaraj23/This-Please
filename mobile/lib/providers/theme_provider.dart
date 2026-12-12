@@ -3,10 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/uphaar_theme.dart';
 
-/// December through New Year's Day.
-bool isChristmasSeason(DateTime now) =>
-    now.month == 12 || (now.month == 1 && now.day == 1);
-
 class ThemeProvider extends ChangeNotifier {
   static const _storageKey = 'uphaar_brand_preset';
 
@@ -26,9 +22,6 @@ class ThemeProvider extends ChangeNotifier {
         if (match.isNotEmpty) {
           _preset = match.first;
         }
-      } else if (isChristmasSeason(DateTime.now())) {
-        // Until someone picks a look, December opens in Christmas Cheer.
-        _preset = UphaarBrandPreset.christmas;
       }
     } catch (error, stackTrace) {
       debugPrint('Could not load the saved theme preference: $error');

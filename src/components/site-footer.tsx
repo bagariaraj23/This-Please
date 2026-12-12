@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import type { Look } from "@/lib/look";
+import type { FestivalState } from "@/lib/festival-server";
 
-export function SiteFooter({ look }: { look: Look }) {
+export function SiteFooter({ state }: { state: FestivalState }) {
   return (
     <footer className="mt-auto border-t border-border">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-4 px-5 py-6 text-xs text-muted-foreground">
@@ -11,7 +11,12 @@ export function SiteFooter({ look }: { look: Look }) {
           <Link href="/privacy" className="py-1 hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="py-1 hover:text-foreground">Terms</Link>
         </div>
-        <ThemeSwitcher initialLook={look} />
+        <ThemeSwitcher
+          festival={state.festival ? { id: state.festival.id, name: state.festival.name, emoji: state.festival.emoji } : null}
+          initialChoice={state.choice}
+          devTools={state.devTools}
+          source={state.source}
+        />
       </div>
     </footer>
   );

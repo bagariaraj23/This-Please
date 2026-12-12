@@ -54,12 +54,16 @@ const ANIMALS = [
 ];
 
 /** Unique playful codenames, so a giftee can follow clues without knowing who sent them. */
-export function makeCodenames(count: number, rand?: Rand): string[] {
+export function makeCodenames(
+  count: number,
+  rand?: Rand,
+  pool: { adjectives: readonly string[]; nouns: readonly string[] } = { adjectives: ADJECTIVES, nouns: ANIMALS },
+): string[] {
   const all: string[] = [];
-  for (const a of ADJECTIVES) for (const b of ANIMALS) all.push(`${a} ${b}`);
+  for (const a of pool.adjectives) for (const b of pool.nouns) all.push(`${a} ${b}`);
   const names = shuffle(all, rand);
   if (count <= names.length) return names.slice(0, count);
-  const extra = Array.from({ length: count - names.length }, (_, i) => `Mystery Santa #${i + 1}`);
+  const extra = Array.from({ length: count - names.length }, (_, i) => `Mystery Friend #${i + 1}`);
   return [...names, ...extra];
 }
 
@@ -86,4 +90,26 @@ export function daysUntil(dateIso: string | null, now = Date.now()): number | nu
   const a = Date.parse(`${todayIst(now)}T00:00:00Z`);
   const b = Date.parse(`${dateIso}T00:00:00Z`);
   return Math.round((b - a) / 86_400_000);
+}
+
+/**
+ * Splits people into colour teams, as evenly as possible, in a random order. Never more teams than
+ * half the people, so no team is a single person.
+ */
+export function assignTeams(ids: readonly string[], teamNames: readonly string[], rand?: Rand): Map<string, string> {
+  const out = new Map<string, string>();
+  if (teamNames.length === 0 || ids.length === 0) return out;
+  const count = Math.max(1, Math.min(teamNames.length, Math.floor(ids.length / 2)));
+  shuffle(ids, rand).forEach((id, i) => out.set(id, teamNames[i % count]));
+  return out;
+}
+
+/** Festival points: 1 for joining, 1 per clue sent (up to the cap), and 3 for finding your giver. */
+export function festivalPoints(input: { clues: number; foundGiver: boolean }): number {
+  return 1 + Math.min(Math.max(0, input.clues), SANTA_CLUE_CAP) + (input.foundGiver ? 3 : 0);
+}
+
+/** The four steps a person can complete, in order. Used for the progress row (diyas, stars, hearts). */
+export function stepsDone(input: { joined: boolean; hasIntent: boolean; clues: number; guessed: boolean }): boolean[] {
+  return [input.joined, input.hasIntent, input.clues > 0, input.guessed];
 }

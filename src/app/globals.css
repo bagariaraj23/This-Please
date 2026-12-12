@@ -105,42 +105,6 @@
   --snow: oklch(1 0 0 / 0.9);
 }
 
-/* Christmas Cheer: pine green, cranberry, and a little gold. */
-html[data-look="christmas"] {
-  --background: oklch(0.975 0.012 85);
-  --foreground: oklch(0.27 0.04 160);
-  --card: oklch(0.99 0.006 85);
-  --card-foreground: oklch(0.27 0.04 160);
-  --popover: oklch(0.99 0.006 85);
-  --popover-foreground: oklch(0.27 0.04 160);
-  --primary: oklch(0.47 0.17 25);
-  --primary-foreground: oklch(0.98 0.01 90);
-  --secondary: oklch(0.94 0.03 150);
-  --secondary-foreground: oklch(0.27 0.04 160);
-  --muted: oklch(0.94 0.015 90);
-  --muted-foreground: oklch(0.46 0.03 160);
-  --accent: oklch(0.92 0.06 90);
-  --accent-foreground: oklch(0.27 0.04 160);
-  --destructive: oklch(0.5 0.18 25);
-  --border: oklch(0.87 0.025 100);
-  --input: oklch(0.87 0.025 100);
-  --ring: oklch(0.47 0.17 25);
-  --glow-a: oklch(0.92 0.06 20 / 0.5);
-  --glow-b: oklch(0.9 0.07 155 / 0.45);
-  --tint-warm: oklch(0.93 0.05 25);
-  --tint-sage: oklch(0.93 0.05 155);
-  --on-sage: oklch(0.28 0.06 155);
-  --tint-sage-strong: oklch(0.89 0.06 155);
-  --on-sage-strong: oklch(0.3 0.07 155);
-  --tint-night: oklch(0.34 0.08 160);
-  --on-night: oklch(0.97 0.012 90);
-  --portrait-bg: oklch(0.93 0.03 25);
-  --selected-title: oklch(0.42 0.05 155);
-  --ring-track: oklch(0.89 0.025 100);
-  --ink-shadow: oklch(0.27 0.05 160);
-  --brand-tile: #1b6b4a;
-}
-
 /* Night. The inline script in the layout puts .dark on <html> for "dark" and for "system" on a dark phone or computer. */
 html.dark {
   --background: oklch(0.19 0.012 60);
@@ -179,35 +143,6 @@ html.dark {
   --snow: oklch(1 0 0 / 0.8);
 }
 
-html.dark[data-look="christmas"] {
-  --background: oklch(0.18 0.025 160);
-  --foreground: oklch(0.95 0.015 90);
-  --card: oklch(0.225 0.03 160);
-  --card-foreground: oklch(0.95 0.015 90);
-  --popover: oklch(0.245 0.03 160);
-  --popover-foreground: oklch(0.95 0.015 90);
-  --primary: oklch(0.72 0.16 22);
-  --primary-foreground: oklch(0.2 0.04 22);
-  --secondary: oklch(0.28 0.035 160);
-  --secondary-foreground: oklch(0.95 0.015 90);
-  --muted: oklch(0.27 0.03 160);
-  --muted-foreground: oklch(0.75 0.03 150);
-  --accent: oklch(0.31 0.04 160);
-  --accent-foreground: oklch(0.95 0.015 90);
-  --ring: oklch(0.72 0.16 22);
-  --glow-a: oklch(0.42 0.12 22 / 0.25);
-  --glow-b: oklch(0.4 0.08 155 / 0.3);
-  --tint-warm: oklch(0.33 0.07 22);
-  --tint-sage: oklch(0.3 0.05 155);
-  --on-sage: oklch(0.92 0.04 155);
-  --tint-sage-strong: oklch(0.34 0.06 155);
-  --on-sage-strong: oklch(0.93 0.04 155);
-  --tint-night: oklch(0.3 0.07 160);
-  --portrait-bg: oklch(0.3 0.035 160);
-  --thumb-bg: oklch(0.3 0.03 160);
-  --ring-track: oklch(0.34 0.03 160);
-  --brand-tile: #1b6b4a;
-}
 
 @layer base {
   * {
@@ -623,6 +558,7 @@ body {
   display: none;
 }
 
+/* The Santa hat on the brand mark is Christmas's alone. */
 html[data-look="christmas"] .brand-hat {
   display: inline;
 }
@@ -796,4 +732,79 @@ html[data-look="christmas"] .snow {
   .confetti { display: none; }
   .giftbox.shaking,
   .giftbox.opening { animation: none; }
+}
+
+/* Festival decoration: the festival's own emoji drift down the page. Snow (Christmas) is the .snow layer above. */
+.fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html:not([data-look="classic"]) .fx {
+  display: block;
+}
+
+.fx span {
+  position: absolute;
+  top: -2.5rem;
+  opacity: 0.75;
+  animation: fx-fall linear infinite;
+  filter: drop-shadow(0 1px 1px color-mix(in oklch, var(--foreground) 20%, transparent));
+}
+
+@keyframes fx-fall {
+  to {
+    transform: translateY(115vh) rotate(var(--r, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx {
+    display: none !important;
+  }
+}
+
+/* Tap-to-burst hero: emoji fly out from where you tap. */
+.burst {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  animation: burst-fly 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes burst-fly {
+  0% { transform: translate(0, 0) scale(0.6) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--rot)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst { display: none; }
+}
+
+/* A lit step in the progress row glows; an unlit one waits. */
+.light-step {
+  transition: filter 0.4s, opacity 0.4s, transform 0.4s;
+}
+
+.light-step[data-lit="false"] {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.light-step[data-lit="true"] {
+  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--gold) 70%, transparent));
+  transform: scale(1.08);
+}
+
+.event-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  padding: 1.75rem;
+  background: var(--hero-bg);
+  color: var(--hero-fg);
 }

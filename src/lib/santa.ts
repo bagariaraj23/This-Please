@@ -3,18 +3,22 @@ import type { PublicUser } from "@/lib/auth";
 import { AuthorizationError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { cleanText, safeHttpUrl } from "@/lib/security";
 import { profileVisibleTo } from "@/lib/visibility";
+import { festivalById, exchangeVariant, type Festival } from "@/lib/festivals";
 import {
   SANTA_CLUE_CAP,
   SANTA_CLUE_MAX,
   SANTA_EVENT_CAP,
   SANTA_MAX,
   SANTA_MIN,
+  assignTeams,
   daysUntil,
   drawLoop,
+  festivalPoints,
   makeCodenames,
   normalizeSantaCode,
   santaCode,
   spliceOut,
+  stepsDone,
   todayIst,
 } from "@/lib/santa-draw";
 
@@ -34,6 +38,12 @@ function publicPerson(u: { handle: string; displayName: string; avatarType: stri
 
 const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
+/** An event keeps the festival it was made for. Anything unknown falls back to the original, Christmas. */
+function festivalFor(kind: string): Festival {
+  return festivalById(kind) ?? festivalById("christmas")!;
+}
+const INTENT_MAX = 140;
+
 async function uniqueCode() {
   for (let i = 0; i < 8; i++) {
     const code = santaCode();
@@ -45,13 +55,13 @@ async function uniqueCode() {
 
 export async function createSantaEvent(
   organizer: PublicUser,
-  input: { title: string; note: string; budgetPaise: number | null; exchangeAt: string | null },
+  input: { title: string; note: string; budgetPaise: number | null; exchangeAt: string | null; kind?: string | null },
 ) {
   const owned = await prisma.santaEvent.count({
     where: { organizerId: organizer.id, status: { in: ["OPEN", "DRAWN"] } },
   });
   if (owned >= SANTA_EVENT_CAP) {
-    throw new ValidationError(`You can run ${SANTA_EVENT_CAP} Secret Santa events at once. Finish one first.`);
+    throw new ValidationError(`You can run ${SANTA_EVENT_CAP} gift exchanges at once. Finish one first.`);
   }
   if (input.exchangeAt && input.exchangeAt < todayIst()) {
     throw new ValidationError("Pick an exchange date that has not passed.");
@@ -62,6 +72,7 @@ export async function createSantaEvent(
       code,
       title: cleanText(input.title, 80),
       note: cleanText(input.note, 280),
+      kind: festivalFor(input.kind ?? "christmas").id,
       budgetPaise: input.budgetPaise,
       exchangeAt: input.exchangeAt ? new Date(`${input.exchangeAt}T00:00:00Z`) : null,
       organizerId: organizer.id,
@@ -81,6 +92,7 @@ export async function listSantaEvents(userId: string) {
         select: {
           code: true,
           title: true,
+          kind: true,
           status: true,
           budgetPaise: true,
           exchangeAt: true,
@@ -97,6 +109,9 @@ export async function listSantaEvents(userId: string) {
     return {
       code: row.event.code,
       title: row.event.title,
+      kind: festivalFor(row.event.kind).id,
+      eventName: festivalFor(row.event.kind).copy.event,
+      emoji: festivalFor(row.event.kind).emoji,
       status: row.event.status,
       budgetPaise: row.event.budgetPaise,
       exchangeAt: exchange,
@@ -123,7 +138,7 @@ async function loadEvent(code: string) {
 
 async function mustLoad(code: string): Promise<Loaded> {
   const event = await loadEvent(code);
-  if (!event || event.status === "CANCELLED") throw new NotFoundError("That Secret Santa code does not match an event.");
+  if (!event || event.status === "CANCELLED") throw new NotFoundError("That code does not match an event.");
   return event;
 }
 
@@ -158,6 +173,8 @@ async function shelfFor(userId: string) {
 
 export async function getSantaView(code: string, viewer: PublicUser) {
   let event = await mustLoad(code);
+  const festival = festivalFor(event.kind);
+  const variant = exchangeVariant(festival);
   const me = event.members.find((m) => m.userId === viewer.id);
 
   if (!me) {
@@ -166,6 +183,8 @@ export async function getSantaView(code: string, viewer: PublicUser) {
       preview: true as const,
       code: event.code,
       title: event.title,
+      kind: festival.id,
+      variant,
       organizer: event.organizer.displayName,
       joined: joinedCount(event),
       status: event.status,
@@ -178,11 +197,15 @@ export async function getSantaView(code: string, viewer: PublicUser) {
   const exchange = isoDay(event.exchangeAt);
   const joined = joinedCount(event);
   const revealed = event.status === "REVEALED";
+  const drawn = event.status !== "OPEN";
+  const teamsOn = Boolean(festival.mechanics.teams);
 
   const base = {
     preview: false as const,
     code: event.code,
     title: event.title,
+    kind: festival.id,
+    variant,
     note: event.note,
     status: event.status,
     budgetPaise: event.budgetPaise,
@@ -191,6 +214,8 @@ export async function getSantaView(code: string, viewer: PublicUser) {
     organizer: publicPerson(event.organizer),
     isOrganizer,
     myStatus: me.status,
+    myIntent: me.intent,
+    myTeam: teamsOn && drawn ? me.team : "",
     minPeople: SANTA_MIN,
     maxPeople: SANTA_MAX,
     members: event.members.map((m) => ({
@@ -198,28 +223,41 @@ export async function getSantaView(code: string, viewer: PublicUser) {
       status: m.status,
       isOrganizer: m.userId === event.organizerId,
       isMe: m.userId === viewer.id,
+      // Teams are open to everyone in the event. Who gives to whom is not.
+      team: teamsOn && drawn ? m.team : "",
     })),
     canDraw: isOrganizer && event.status === "OPEN" && joined >= SANTA_MIN,
     canReveal: isOrganizer && event.status === "DRAWN",
   };
 
-  if (event.status === "OPEN") return { ...base, giftee: null, santa: null, chain: null };
+  if (event.status === "OPEN") {
+    const progress = { steps: festival.copy.steps, done: stepsDone({ joined: me.status === "JOINED", hasIntent: Boolean(me.intent), clues: 0, guessed: false }) };
+    return { ...base, progress, community: null, giftee: null, santa: null, chain: null };
+  }
 
-  const [givingTo, receivingFrom] = await Promise.all([
+  const byId = new Map(event.members.map((m) => [m.userId, m]));
+  const diyas = Boolean(festival.mechanics.diyas);
+
+  // Both sides of the viewer's own pair load together, and the one query that counts everyone's clues
+  // serves the progress row, the community lights and the final scoreboard.
+  const [givingTo, receivingFrom, clueCounts] = await Promise.all([
     prisma.santaAssignment.findUnique({ where: { eventId_santaId: { eventId: event.id, santaId: viewer.id } } }),
     prisma.santaAssignment.findUnique({ where: { eventId_gifteeId: { eventId: event.id, gifteeId: viewer.id } } }),
+    revealed || diyas
+      ? prisma.santaClue.groupBy({ by: ["santaId"], where: { eventId: event.id }, _count: { _all: true } })
+      : Promise.resolve([] as { santaId: string; _count: { _all: number } }[]),
   ]);
-  const byId = new Map(event.members.map((m) => [m.userId, m]));
+  const cluesBy = new Map(clueCounts.map((c) => [c.santaId, c._count._all]));
 
-  let giftee = null;
-  if (givingTo) {
+  const gifteeBlock = async () => {
+    if (!givingTo) return { giftee: null, sentCount: 0 };
     const target = byId.get(givingTo.gifteeId);
-    const profile = await prisma.user.findUnique({
-      where: { id: givingTo.gifteeId },
-      select: { ...person, bio: true, likes: true, dislikes: true, sizes: true, city: true, giftNote: true, birthdayDay: true, birthdayMonth: true },
-    });
-    const [shelf, sent] = await Promise.all([
-      // Once the event is revealed the exchange is over: a past Santa keeps the name, not the wishlist.
+    const [profile, shelf, sent] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: givingTo.gifteeId },
+        select: { ...person, bio: true, likes: true, dislikes: true, sizes: true, city: true, giftNote: true, birthdayDay: true, birthdayMonth: true },
+      }),
+      // Once the event is revealed the exchange is over: a past giver keeps the name, not the wishlist.
       revealed ? Promise.resolve([] as Awaited<ReturnType<typeof shelfFor>>) : shelfFor(givingTo.gifteeId),
       prisma.santaClue.findMany({
         where: { eventId: event.id, santaId: viewer.id },
@@ -227,8 +265,10 @@ export async function getSantaView(code: string, viewer: PublicUser) {
         select: { id: true, text: true, createdAt: true },
       }),
     ]);
-    if (profile && target) {
-      giftee = {
+    if (!profile || !target) return { giftee: null, sentCount: sent.length };
+    return {
+      sentCount: sent.length,
+      giftee: {
         ...publicPerson(profile),
         bio: revealed ? "" : profile.bio,
         likes: revealed ? "" : profile.likes,
@@ -238,16 +278,19 @@ export async function getSantaView(code: string, viewer: PublicUser) {
         giftNote: revealed ? "" : profile.giftNote,
         birthdayDay: revealed ? null : profile.birthdayDay,
         birthdayMonth: revealed ? null : profile.birthdayMonth,
+        // What they chose to tell their giver (a wish, a resolution, a colour). Gone after the reveal, like the rest.
+        intent: revealed ? "" : target.intent,
+        team: teamsOn ? target.team : "",
         shelf,
         cluesSent: sent.map((c) => ({ id: c.id, text: c.text, sentAt: c.createdAt.toISOString() })),
         cluesLeft: Math.max(0, SANTA_CLUE_CAP - sent.length),
-        guessedMe: revealed ? byId.get(givingTo.gifteeId)?.guessUserId === viewer.id : null,
-      };
-    }
-  }
+        guessedMe: revealed ? target.guessUserId === viewer.id : null,
+      },
+    };
+  };
 
-  let santa = null;
-  if (receivingFrom) {
+  const santaBlock = async () => {
+    if (!receivingFrom) return null;
     const santaMember = byId.get(receivingFrom.santaId);
     const clues = await prisma.santaClue.findMany({
       where: { eventId: event.id, gifteeId: viewer.id },
@@ -255,35 +298,65 @@ export async function getSantaView(code: string, viewer: PublicUser) {
       select: { id: true, text: true, createdAt: true },
     });
     const guessed = me.guessUserId ? byId.get(me.guessUserId) : null;
-    santa = {
-      // The codename is all a giftee learns about their Santa until the reveal.
-      codename: santaMember?.codename ?? "Your Secret Santa",
+    return {
+      // The codename is all a receiver learns about their giver until the reveal.
+      codename: santaMember?.codename ?? `Your ${festival.copy.giver}`,
       clues: clues.map((c) => ({ id: c.id, text: c.text, sentAt: c.createdAt.toISOString() })),
       guess: guessed ? publicPerson(guessed.user) : null,
       canGuess: event.status === "DRAWN" && !me.guessUserId,
       revealed: revealed && santaMember ? { ...publicPerson(santaMember.user), correct: me.guessUserId === santaMember.userId } : null,
     };
+  };
+
+  const [{ giftee, sentCount }, santa] = await Promise.all([gifteeBlock(), santaBlock()]);
+
+  const progress = {
+    steps: festival.copy.steps,
+    done: stepsDone({ joined: true, hasIntent: Boolean(me.intent), clues: sentCount, guessed: Boolean(me.guessUserId) }),
+  };
+
+  // Diwali's wall of diyas: every step anyone has completed lights one.
+  let community: { lit: number; total: number } | null = null;
+  if (diyas) {
+    const joinedMembers = event.members.filter((m) => m.status === "JOINED");
+    const lit = joinedMembers.reduce((sum, m) => sum + stepsDone({ joined: true, hasIntent: Boolean(m.intent), clues: cluesBy.get(m.userId) ?? 0, guessed: Boolean(m.guessUserId) }).filter(Boolean).length, 0);
+    community = { lit, total: joinedMembers.length * 4 };
   }
 
   let chain = null;
   if (revealed) {
     const all = await prisma.santaAssignment.findMany({ where: { eventId: event.id } });
+    const giverOf = new Map(all.map((a) => [a.gifteeId, a.santaId]));
     const pairs = all
       .map((a) => ({ santa: byId.get(a.santaId), giftee: byId.get(a.gifteeId) }))
       .filter((p) => p.santa && p.giftee)
       .map((p) => ({ santa: publicPerson(p.santa!.user), giftee: publicPerson(p.giftee!.user), codename: p.santa!.codename }));
-    const correct = event.members.filter((m) => {
-      const a = all.find((x) => x.gifteeId === m.userId);
-      return a && m.guessUserId === a.santaId;
-    });
+    const correct = event.members.filter((m) => m.guessUserId && m.guessUserId === giverOf.get(m.userId));
+    const scored = event.members
+      .filter((m) => m.status === "JOINED")
+      .map((m) => ({ m, points: festivalPoints({ clues: cluesBy.get(m.userId) ?? 0, foundGiver: Boolean(m.guessUserId) && m.guessUserId === giverOf.get(m.userId) }) }))
+      .sort((x, y) => y.points - x.points || x.m.user.displayName.localeCompare(y.m.user.displayName));
+    const teams = teamsOn
+      ? Object.entries(scored.reduce<Record<string, { points: number; members: number }>>((acc, { m, points }) => {
+          const t = acc[m.team || "—"] ?? { points: 0, members: 0 };
+          t.points += points;
+          t.members += 1;
+          acc[m.team || "—"] = t;
+          return acc;
+        }, {}))
+          .map(([name, t]) => ({ name, points: t.points, members: t.members }))
+          .sort((x, y) => y.points - x.points)
+      : [];
     chain = {
       pairs,
       guessesMade: event.members.filter((m) => m.guessUserId).length,
       correctGuessers: correct.map((m) => publicPerson(m.user)),
+      scoreboard: scored.slice(0, 5).map(({ m, points }) => ({ ...publicPerson(m.user), points, team: teamsOn ? m.team : "" })),
+      teams,
     };
   }
 
-  return { ...base, giftee, santa, chain };
+  return { ...base, progress, community, giftee, santa, chain };
 }
 
 export async function joinSanta(code: string, user: PublicUser) {
@@ -335,9 +408,11 @@ export async function drawSanta(code: string, organizer: PublicUser) {
   if (event.status !== "OPEN") throw new ConflictError("The names are already drawn.");
   const joined = event.members.filter((m) => m.status === "JOINED");
   if (joined.length < SANTA_MIN) throw new ValidationError(`You need at least ${SANTA_MIN} people who have joined.`);
+  const festival = festivalFor(event.kind);
   const pairs = drawLoop(joined.map((m) => m.userId));
-  const names = makeCodenames(joined.length);
+  const names = makeCodenames(joined.length, undefined, { adjectives: festival.copy.adjectives, nouns: festival.copy.nouns });
   const byGiver = new Map(pairs.map((p, i) => [p.santaId, names[i]]));
+  const teamOf = festival.mechanics.teams ? assignTeams(joined.map((m) => m.userId), festival.teams ?? []) : new Map<string, string>();
   await prisma.$transaction(async (tx) => {
     const locked = await tx.santaEvent.updateMany({
       where: { id: event.id, status: "OPEN" },
@@ -350,7 +425,7 @@ export async function drawSanta(code: string, organizer: PublicUser) {
     for (const m of joined) {
       await tx.santaMember.update({
         where: { eventId_userId: { eventId: event.id, userId: m.userId } },
-        data: { codename: byGiver.get(m.userId) ?? "" },
+        data: { codename: byGiver.get(m.userId) ?? "", team: teamOf.get(m.userId) ?? "" },
       });
     }
   });
@@ -431,6 +506,17 @@ export async function revealSanta(code: string, organizer: PublicUser) {
   await prisma.santaEvent.updateMany({ where: { id: event.id, status: "DRAWN" }, data: { status: "REVEALED", revealedAt: new Date() } });
 }
 
+/** What a person tells their giver: a wish, a resolution, a favourite colour. Editable until the reveal. */
+export async function setSantaIntent(code: string, user: PublicUser, text: string) {
+  const event = await mustLoad(code);
+  if (event.status === "REVEALED") throw new ConflictError("The exchange is over.");
+  const me = event.members.find((m) => m.userId === user.id);
+  if (!me || me.status !== "JOINED") throw new NotFoundError("You are not in this event.");
+  const clean = cleanText(text, INTENT_MAX);
+  await prisma.santaMember.update({ where: { eventId_userId: { eventId: event.id, userId: user.id } }, data: { intent: clean } });
+  return clean;
+}
+
 /** True when the viewer is the Santa of this person in an event that has been drawn and not yet revealed. */
 export async function santaSees(viewerId: string | null, ownerId: string) {
   if (!viewerId) return false;
@@ -465,6 +551,7 @@ export async function getSantaPublicPreview(code: string) {
     select: {
       code: true,
       title: true,
+      kind: true,
       status: true,
       organizer: { select: { displayName: true } },
       _count: { select: { members: { where: { status: "JOINED" } } } },
@@ -474,6 +561,9 @@ export async function getSantaPublicPreview(code: string) {
   return {
     code: event.code,
     title: event.title,
+    kind: festivalFor(event.kind).id,
+    eventName: festivalFor(event.kind).copy.event,
+    emoji: festivalFor(event.kind).emoji,
     organizer: event.organizer.displayName,
     joined: event._count.members,
     status: event.status,

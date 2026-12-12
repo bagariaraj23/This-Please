@@ -120,9 +120,9 @@ await all.Ravi.page.getByRole('dialog').getByRole('button', { name: 'Lock it in'
 await all.Ravi.page.getByText(`You guessed ${sender}`).waitFor();
 
 // Only the organizer sees Reveal Day. Then everyone sees the chain.
-assert.equal(await friends.Meera.page.getByText('Reveal all Santas').count(), 0);
+assert.equal(await friends.Meera.page.getByText('Reveal everyone').count(), 0);
 await asha.page.reload();
-await asha.page.getByRole('button', { name: 'Reveal all Santas' }).click();
+await asha.page.getByRole('button', { name: 'Reveal everyone' }).click();
 await asha.page.getByRole('dialog').getByRole('button', { name: 'Reveal' }).click();
 await asha.page.getByText('Who gave to whom').waitFor();
 await all.Ravi.page.reload();

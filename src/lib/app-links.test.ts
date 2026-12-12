@@ -19,6 +19,6 @@ assert.deepEqual(links[0].relation, ["delegate_permission/common.handle_all_urls
 assert.deepEqual(appleAppSiteAssociation({ APPLE_TEAM_ID: "short" }).applinks.details, []);
 const aasa = appleAppSiteAssociation({ APPLE_TEAM_ID: "ABCDE12345" });
 assert.equal(aasa.applinks.details[0].appIDs[0], "ABCDE12345.app.uphaar.uphaar");
-assert.deepEqual(aasa.applinks.details[0].components, [{ "/": "/s/*" }, { "/": "/santa/*" }]);
+assert.deepEqual(aasa.applinks.details[0].components, [{ "/": "/s/*" }, { "/": "/santa/*" }, { "/": "/e/*" }, { "/": "/events/*" }]);
 
 console.log("app links checks passed");

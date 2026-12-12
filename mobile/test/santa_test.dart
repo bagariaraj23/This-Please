@@ -1,14 +1,17 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uphaar/festival/festival.dart';
 import 'package:uphaar/format.dart';
+import 'package:uphaar/providers/festival_provider.dart';
 import 'package:uphaar/providers/auth_provider.dart';
 import 'package:uphaar/providers/theme_provider.dart';
 import 'package:uphaar/screens/people_screen.dart';
-import 'package:uphaar/screens/profile_screen.dart';
 import 'package:uphaar/screens/santa_create_screen.dart';
 import 'package:uphaar/screens/santa_event_screen.dart';
 import 'package:uphaar/screens/santa_screen.dart';
@@ -73,6 +76,7 @@ Widget _host(
           ..user = {'displayName': 'Asha', 'handle': 'asha'},
       ),
       ChangeNotifierProvider.value(value: theme),
+      ChangeNotifierProvider.value(value: _festival()),
     ],
     child: MaterialApp(
       theme: buildUphaarTheme(
@@ -132,6 +136,13 @@ Map<String, dynamic> _event({
   'chain': chain,
 };
 
+/// The real bundled registry, on a December day.
+FestivalProvider _festival([DateTime? day]) => FestivalProvider(
+  FestivalRegistry.parse(File('assets/festivals.json').readAsStringSync()),
+  clock: () => day ?? DateTime(2026, 12, 12),
+  devTools: false,
+);
+
 void main() {
   group('helpers', () {
     test('dates and countdowns read naturally', () {
@@ -143,15 +154,6 @@ void main() {
       expect(countdownText(-2), 'Past');
     });
 
-    test('Christmas season is December and New Year\'s Day', () {
-      expect(isChristmasSeason(DateTime(2026, 12, 1)), isTrue);
-      expect(isChristmasSeason(DateTime(2026, 12, 31)), isTrue);
-      expect(isChristmasSeason(DateTime(2027, 1, 1)), isTrue);
-      expect(isChristmasSeason(DateTime(2027, 1, 2)), isFalse);
-      expect(isChristmasSeason(DateTime(2026, 11, 30)), isFalse);
-      expect(isChristmasSeason(DateTime(2026, 6, 15)), isFalse);
-    });
-
     test('a saved theme always wins over the seasonal default', () async {
       SharedPreferences.setMockInitialValues({
         'uphaar_brand_preset': 'minimal',
@@ -159,18 +161,6 @@ void main() {
       final t = ThemeProvider();
       await t.load();
       expect(t.preset, UphaarBrandPreset.minimal);
-    });
-
-    test('Christmas Cheer is a real theme with light and dark looks', () {
-      for (final b in Brightness.values) {
-        final p = UphaarPalette.forPresetBrightness(
-          UphaarBrandPreset.christmas,
-          b,
-        );
-        expect(p.preset, UphaarBrandPreset.christmas);
-        expect(p.name, 'Christmas Cheer');
-      }
-      expect(UphaarBrandPreset.values.length, 4);
     });
   });
 
@@ -204,10 +194,11 @@ void main() {
           providers: [
             Provider.value(value: api),
             ChangeNotifierProvider.value(value: auth),
+            ChangeNotifierProvider.value(value: _festival()),
           ],
           child: MaterialApp.router(
-            theme: buildUphaarTheme(
-              UphaarBrandPreset.christmas,
+            theme: buildUphaarThemeFor(
+              _festival().palette(Brightness.light)!,
               TargetPlatform.android,
             ),
             routerConfig: router,
@@ -380,6 +371,7 @@ void main() {
               value: AuthProvider(api)..ready = true,
             ),
             ChangeNotifierProvider.value(value: ThemeProvider()),
+            ChangeNotifierProvider.value(value: _festival()),
           ],
           child: MaterialApp.router(
             theme: buildUphaarTheme(
@@ -762,7 +754,7 @@ void main() {
         ),
       );
       expect(find.text('Reveal Day'), findsOneWidget);
-      expect(find.text('Reveal all Santas'), findsOneWidget);
+      expect(find.text('Reveal everyone'), findsOneWidget);
       expect(
         find.textContaining('automatically on 24 Dec 2026'),
         findsOneWidget,
@@ -780,7 +772,7 @@ void main() {
           santa: santa(),
         ),
       );
-      expect(find.text('Reveal all Santas'), findsNothing);
+      expect(find.text('Reveal everyone'), findsNothing);
     });
 
     testWidgets('no pairs are shown before the reveal', (tester) async {
@@ -953,76 +945,32 @@ void main() {
       );
     });
 
-    testWidgets('the splash has snow only in Christmas Cheer', (tester) async {
-      for (final preset in UphaarBrandPreset.values) {
+    testWidgets('the splash has snow only in the Christmas look', (
+      tester,
+    ) async {
+      final festive = _festival();
+      for (final withSnow in [true, false]) {
         await tester.pumpWidget(
           MaterialApp(
-            theme: buildUphaarTheme(preset, TargetPlatform.android),
+            theme: withSnow
+                ? buildUphaarThemeFor(
+                    festive.palette(Brightness.light)!,
+                    TargetPlatform.android,
+                  )
+                : buildUphaarTheme(
+                    UphaarBrandPreset.minimal,
+                    TargetPlatform.android,
+                  ),
             home: const SplashScreen(),
           ),
         );
-        // The theme change animates, so give it time to arrive.
         await tester.pump(const Duration(seconds: 1));
         expect(
           find.byType(SnowOverlay),
-          preset == UphaarBrandPreset.christmas ? findsOneWidget : findsNothing,
-          reason: preset.name,
+          withSnow ? findsOneWidget : findsNothing,
         );
       }
     });
-
-    testWidgets(
-      'Christmas Cheer shows up in the theme picker and can be chosen',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({});
-        tester.view.physicalSize = const Size(1080, 9600);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        final api = _api({
-          '/api/users/me': (_) => {
-            'user': {
-              'displayName': 'Asha',
-              'handle': 'asha',
-              'email': 'a@b.co',
-              'hasPassword': true,
-            },
-            'wishes': <Object>[],
-          },
-        });
-        final theme = ThemeProvider();
-        final auth = AuthProvider(api)
-          ..ready = true
-          ..user = {
-            'displayName': 'Asha',
-            'handle': 'asha',
-            'email': 'a@b.co',
-            'hasPassword': true,
-          };
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              Provider.value(value: api),
-              ChangeNotifierProvider.value(value: auth),
-              ChangeNotifierProvider.value(value: theme),
-            ],
-            child: Consumer<ThemeProvider>(
-              builder: (_, t, _) => MaterialApp(
-                theme: buildUphaarTheme(t.preset, TargetPlatform.android),
-                home: const ProfileScreen(),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Theme & Account'));
-        await tester.pumpAndSettle();
-        expect(find.text('Christmas Cheer'), findsOneWidget);
-        await tester.ensureVisible(find.text('Christmas Cheer'));
-        await tester.tap(find.text('Christmas Cheer'));
-        await tester.pumpAndSettle();
-        expect(theme.preset, UphaarBrandPreset.christmas);
-      },
-    );
   });
 
   group('people', () {

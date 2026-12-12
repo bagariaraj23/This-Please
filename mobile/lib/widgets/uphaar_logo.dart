@@ -11,11 +11,20 @@ class UphaarLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activePreset = preset ?? UphaarPalette.of(context).preset;
+    final palette = UphaarPalette.of(context);
+    final activePreset = preset ?? palette.preset;
+    // A festival dresses the mark in its own colours, unless a specific base look was asked for.
+    final festivalId = preset == null ? palette.festivalId : null;
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _UphaarLogoPainter(activePreset)),
+      child: CustomPaint(
+        painter: _UphaarLogoPainter(
+          activePreset,
+          festivalId: festivalId,
+          tile: palette.primary,
+        ),
+      ),
     );
   }
 }
@@ -81,9 +90,11 @@ class UphaarBrandLockup extends StatelessWidget {
 }
 
 class _UphaarLogoPainter extends CustomPainter {
-  const _UphaarLogoPainter(this.preset);
+  const _UphaarLogoPainter(this.preset, {this.festivalId, this.tile});
 
   final UphaarBrandPreset preset;
+  final String? festivalId;
+  final Color? tile;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -91,19 +102,23 @@ class _UphaarLogoPainter extends CustomPainter {
     canvas.save();
     canvas.scale(s, s);
 
-    switch (preset) {
-      case UphaarBrandPreset.editorial:
-        _paintEditorial(canvas);
-        break;
-      case UphaarBrandPreset.minimal:
-        _paintMinimal(canvas);
-        break;
-      case UphaarBrandPreset.festive:
-        _paintFestive(canvas);
-        break;
-      case UphaarBrandPreset.christmas:
-        _paintChristmas(canvas);
-        break;
+    if (festivalId == 'christmas') {
+      _paintChristmas(canvas);
+    } else if (festivalId != null) {
+      // Every other festival: the gift, in the festival's own colour.
+      _paintEditorial(canvas, tile: tile);
+    } else {
+      switch (preset) {
+        case UphaarBrandPreset.editorial:
+          _paintEditorial(canvas);
+          break;
+        case UphaarBrandPreset.minimal:
+          _paintMinimal(canvas);
+          break;
+        case UphaarBrandPreset.festive:
+          _paintFestive(canvas);
+          break;
+      }
     }
 
     canvas.restore();
@@ -157,7 +172,11 @@ class _UphaarLogoPainter extends CustomPainter {
     final bow = Paint()..color = const Color(0xFFF7D77E);
     canvas.drawOval(const Rect.fromLTWH(172, 140, 84, 62), bow);
     canvas.drawOval(const Rect.fromLTWH(256, 140, 84, 62), bow);
-    canvas.drawCircle(const Offset(256, 190), 20, Paint()..color = const Color(0xFFF2C75C));
+    canvas.drawCircle(
+      const Offset(256, 190),
+      20,
+      Paint()..color = const Color(0xFFF2C75C),
+    );
     // Santa hat tipped over the bow.
     final hat = Path()
       ..moveTo(236, 150)
@@ -172,19 +191,31 @@ class _UphaarLogoPainter extends CustomPainter {
       ),
       Paint()..color = const Color(0xFFFFF8F0),
     );
-    canvas.drawCircle(const Offset(376, 96), 20, Paint()..color = const Color(0xFFFFF8F0));
+    canvas.drawCircle(
+      const Offset(376, 96),
+      20,
+      Paint()..color = const Color(0xFFFFF8F0),
+    );
   }
 
-  void _paintEditorial(Canvas canvas) {
+  void _paintEditorial(Canvas canvas, {Color? tile}) {
+    final base = tile ?? const Color(0xFF9A4632);
+    final hsl = HSLColor.fromColor(base);
+    final tileTop = hsl
+        .withLightness((hsl.lightness + 0.09).clamp(0.0, 1.0))
+        .toColor();
+    final tileBottom = hsl
+        .withLightness((hsl.lightness - 0.06).clamp(0.0, 1.0))
+        .toColor();
     final bgRect = RRect.fromRectAndRadius(
       const Rect.fromLTWH(0, 0, 512, 512),
       const Radius.circular(116),
     );
     final bgPaint = Paint()
-      ..shader = const RadialGradient(
-        center: Alignment(-0.3, -0.44),
+      ..shader = RadialGradient(
+        center: const Alignment(-0.3, -0.44),
         radius: 0.9,
-        colors: [Color(0xFFB1543D), Color(0xFF8C3B28)],
+        colors: [tileTop, tileBottom],
       ).createShader(const Rect.fromLTWH(0, 0, 512, 512));
     canvas.drawRRect(bgRect, bgPaint);
 
@@ -244,11 +275,11 @@ class _UphaarLogoPainter extends CustomPainter {
 
     canvas.drawRect(
       const Rect.fromLTWH(239, 176, 34, 242),
-      Paint()..color = const Color(0xFF9A4632),
+      Paint()..color = base,
     );
     canvas.drawRect(
       const Rect.fromLTWH(144, 274, 224, 28),
-      Paint()..color = const Color(0x389A4632),
+      Paint()..color = base.withValues(alpha: 0.22),
     );
 
     canvas.drawCircle(
@@ -262,7 +293,7 @@ class _UphaarLogoPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 8
-        ..color = const Color(0xFF9A4632),
+        ..color = base,
     );
     canvas.drawCircle(
       const Offset(256, 288),

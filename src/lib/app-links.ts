@@ -6,7 +6,7 @@
  */
 export const ANDROID_PACKAGE = "app.uphaar.uphaar";
 export const IOS_BUNDLE_ID = "app.uphaar.uphaar";
-export const LINK_PATHS = ["/s/*", "/santa/*"];
+export const LINK_PATHS = ["/s/*", "/santa/*", "/e/*", "/events/*"];
 
 export function assetLinks(env: Record<string, string | undefined> = process.env) {
   const fingerprints = (env.ANDROID_APP_SHA256_FINGERPRINTS ?? "")

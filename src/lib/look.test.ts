@@ -1,21 +1,15 @@
 import assert from "node:assert/strict";
-import { isChristmasSeason, resolveLook } from "./look";
+import { DEV_FESTIVAL_COOKIE, LOOK_COOKIE, MODE_SCRIPT, lookChoice } from "./look";
 
-const at = (iso: string) => Date.parse(iso);
-
-assert.equal(isChristmasSeason(at("2026-12-01T00:00:00+05:30")), true);
-assert.equal(isChristmasSeason(at("2026-12-31T23:00:00+05:30")), true);
-assert.equal(isChristmasSeason(at("2027-01-01T10:00:00+05:30")), true);
-assert.equal(isChristmasSeason(at("2027-01-02T10:00:00+05:30")), false);
-assert.equal(isChristmasSeason(at("2026-11-30T20:00:00+05:30")), false);
-assert.equal(isChristmasSeason(at("2026-06-15T12:00:00+05:30")), false);
-// India time decides the day: 19:00 UTC on 30 Nov is already 1 Dec in India.
-assert.equal(isChristmasSeason(at("2026-11-30T19:00:00Z")), true);
-
-assert.equal(resolveLook("classic", at("2026-12-12T00:00:00Z")), "classic", "a saved choice wins in December");
-assert.equal(resolveLook("christmas", at("2026-06-12T00:00:00Z")), "christmas", "a saved choice wins in June");
-assert.equal(resolveLook(undefined, at("2026-12-12T00:00:00Z")), "christmas");
-assert.equal(resolveLook(undefined, at("2026-06-12T00:00:00Z")), "classic");
-assert.equal(resolveLook("nonsense", at("2026-06-12T00:00:00Z")), "classic");
+assert.equal(lookChoice(undefined), "festive", "festive by default");
+assert.equal(lookChoice(null), "festive");
+assert.equal(lookChoice("classic"), "classic", "an explicit choice of classic is kept");
+assert.equal(lookChoice("christmas"), "festive", "the old cookie value still means festive");
+assert.equal(lookChoice("festive"), "festive");
+assert.equal(lookChoice("nonsense"), "festive");
+assert.equal(LOOK_COOKIE, "uphaar_look");
+assert.equal(DEV_FESTIVAL_COOKIE, "uphaar_dev_festival");
+// The pre-paint script only reads and sets a class; it makes no network call.
+assert.ok(MODE_SCRIPT.includes("prefers-color-scheme") && !MODE_SCRIPT.includes("fetch"));
 
 console.log("look checks passed");

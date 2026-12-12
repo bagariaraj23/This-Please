@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SantaMark } from "@/components/santa-mark";
+import { FestivalMark } from "@/components/festival-mark";
+import type { Festival } from "@/lib/festivals";
 import { api } from "@/lib/client";
 
-export function SantaCreateForm() {
+export function SantaCreateForm({ festival }: { festival: Festival }) {
   const router = useRouter();
+  // One key per form, so a double tap or a retry after a lost response makes a single event.
+  const [idempotencyKey] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)));
   const [title, setTitle] = useState("");
   const [budget, setBudget] = useState("");
   const [exchangeAt, setExchangeAt] = useState("");
@@ -34,7 +37,8 @@ export function SantaCreateForm() {
     try {
       const result = await api<{ code: string }>("/api/santa", {
         method: "POST",
-        body: JSON.stringify({ title: title.trim(), note: note.trim(), budgetRupees: amount, exchangeAt: exchangeAt || null }),
+        headers: { "idempotency-key": idempotencyKey },
+        body: JSON.stringify({ title: title.trim(), note: note.trim(), budgetRupees: amount, exchangeAt: exchangeAt || null, kind: festival.id }),
       });
       router.push(`/s/${result.code}`);
       router.refresh();
@@ -47,8 +51,8 @@ export function SantaCreateForm() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-6">
       <div className="space-y-3 text-center">
-        <SantaMark size={72} className="mx-auto" />
-        <h1 className="text-5xl">Plan the exchange</h1>
+        <span className="mx-auto block w-fit"><FestivalMark festival={festival} size={72} /></span>
+        <h1 className="text-5xl">Plan the {festival.copy.event}</h1>
         <p className="text-sm leading-6 text-muted-foreground">
           You will get a code and a link to share. When everyone has joined, you draw the names.
         </p>
@@ -65,12 +69,12 @@ export function SantaCreateForm() {
         <div className="space-y-2">
           <Label htmlFor="santa-date">Exchange date, optional</Label>
           <Input id="santa-date" type="date" value={exchangeAt} onChange={(e) => setExchangeAt(e.target.value)} className="h-11" />
-          <p className="text-xs text-muted-foreground">Everyone’s Santa is revealed automatically on this day.</p>
+          <p className="text-xs text-muted-foreground">Everyone’s {festival.copy.giver} is revealed automatically on this day.</p>
         </div>
       </div>
       <div className="space-y-2">
         <Label htmlFor="santa-note">A note for everyone, optional</Label>
-        <Textarea id="santa-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={3} placeholder="Bring it wrapped. No gag gifts over ₹500." />
+        <Textarea id="santa-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={3} placeholder="Bring it wrapped. Keep it fun." />
       </div>
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       <Button type="submit" disabled={pending} className="h-11 w-full text-base">
