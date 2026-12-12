@@ -405,6 +405,22 @@ void main() {
       expect(auth.signedIn, isFalse);
     });
 
+    testWidgets('Fetch button is as tall as the shop link field', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      await tester.tap(find.text('Add wish'));
+      await tester.pumpAndSettle();
+      final field = tester.getSize(find.widgetWithText(TextField, 'Shop link'));
+      final button = tester.getSize(
+        find.widgetWithText(OutlinedButton, 'Fetch'),
+      );
+      expect(button.height, closeTo(field.height, 0.5));
+    });
+
     testWidgets('the splash preview is gone from Theme & Account', (
       tester,
     ) async {

@@ -1187,24 +1187,27 @@ class _AddWishSheetState extends State<_AddWishSheet> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _url,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Shop link',
-                      hintText: 'https://…',
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _url,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'Shop link',
+                        hintText: 'https://…',
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: _pulling ? null : _fetchLink,
-                  child: Text(_pulling ? 'Reading…' : 'Fetch'),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _pulling ? null : _fetchLink,
+                    child: Text(_pulling ? 'Reading…' : 'Fetch'),
+                  ),
+                ],
+              ),
             ),
             if (_pullNote.isNotEmpty) ...[
               const SizedBox(height: 8),
