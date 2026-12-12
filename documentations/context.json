@@ -1,0 +1,757 @@
+{
+  "project": {
+    "name": "Uphaar",
+    "tagline": "Gifting, sorted",
+    "repository": "https://github.com/bagariaraj23/Uphaar",
+    "liveUrl": "https://uphaar.apps.grok.bot",
+    "workspacePath": "/workspace",
+    "generatedAt": "2026-12-08",
+    "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media.",
+    "lastPRReviewed": "PR #22 merged to main on 2026-12-07 around 1:12 AM IST (2026-12-06 19:42 UTC). It shipped the empty home with occasion tiles, pinned footer, Find/upload/nav feedback, shared getViewer cache, Apple/Amazon product reading, shelf price messages, and the header name opening /u/{handle}. The publish that followed served commit 5c952f4 at https://uphaar.apps.grok.bot. Earlier production merges covered Neon (#13), Upstash Redis (#14), Cloudinary (#17), address/SSRF hardening and mobile distribution (#19), published-origin CSRF allow (#20), Redis constructor fallback (#21), Google sign-in (#11), and the profile/shelf/product-link stack (#2–#6).",
+    "recentProductionPRs": [
+      "https://github.com/bagariaraj23/Uphaar/pull/22",
+      "https://github.com/bagariaraj23/Uphaar/pull/21",
+      "https://github.com/bagariaraj23/Uphaar/pull/20",
+      "https://github.com/bagariaraj23/Uphaar/pull/19",
+      "https://github.com/bagariaraj23/Uphaar/pull/17",
+      "https://github.com/bagariaraj23/Uphaar/pull/16",
+      "https://github.com/bagariaraj23/Uphaar/pull/14",
+      "https://github.com/bagariaraj23/Uphaar/pull/13",
+      "https://github.com/bagariaraj23/Uphaar/pull/11",
+      "https://github.com/bagariaraj23/Uphaar/pull/10",
+      "https://github.com/bagariaraj23/Uphaar/pull/9",
+      "https://github.com/bagariaraj23/Uphaar/pull/6",
+      "https://github.com/bagariaraj23/Uphaar/pull/5",
+      "https://github.com/bagariaraj23/Uphaar/pull/4",
+      "https://github.com/bagariaraj23/Uphaar/pull/3",
+      "https://github.com/bagariaraj23/Uphaar/pull/2",
+      "https://github.com/bagariaraj23/Uphaar/pull/1"
+    ]
+  },
+  "highLevelArchitecture": {
+    "backend": {
+      "framework": "Next.js 15.5 App Router",
+      "language": "TypeScript",
+      "ui": "React 19, Tailwind CSS 4, Base UI / shadcn-style primitives",
+      "apiStyle": "REST via App Router route handlers under /api",
+      "orm": "Prisma 5",
+      "database": "PostgreSQL (local Docker or Neon). Runtime prefers UPHAAR_DATABASE_URL over platform DATABASE_URL",
+      "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
+      "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
+      "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Delivery is always through Uphaar routes with short-lived signed URLs or raw bytes after a visibility check",
+      "payments": "Razorpay orders + Checkout + webhook signature. Chip-ins stay pending until verified",
+      "realtime": "None. No WebSocket server",
+      "monitoring": "GET /api/health reports database, store (neon|platform), payments, cache, media"
+    },
+    "mobile": {
+      "framework": "Flutter",
+      "packageId": "app.uphaar.uphaar",
+      "stateManagement": "Provider / ChangeNotifier (AuthProvider)",
+      "navigation": "GoRouter with AppShell bottom nav: Lists, New, You",
+      "network": "Dio with access Bearer, single-flight refresh on 401, secure storage on phones and shared_preferences on web",
+      "googleSignIn": "google_sign_in with serverClientId = GOOGLE_CLIENT_ID (web client). Sends only idToken to POST /api/auth/google",
+      "distribution": "GitHub Actions workflow Mobile distribution: Android APK to Firebase App Distribution (project uphaar-3f85b); iOS to TestFlight when Apple secrets exist"
+    },
+    "scheduler": {
+      "type": "None",
+      "purpose": "Gifting has no trip lifecycle or background finalize job"
+    },
+    "dockerization": {
+      "type": "Postgres-only local helper",
+      "composeFile": "docker-compose.dev.yml",
+      "containers": [
+        "postgres for local DATABASE_URL"
+      ],
+      "notes": "Production is Grok Build / Cursor Apps hosting with Auto-Publish from main. Not a full Compose stack like Trav-Flut"
+    }
+  },
+  "database": {
+    "prismaSchema": "prisma/schema.prisma",
+    "preferredEnv": {
+      "pooled": "UPHAAR_DATABASE_URL",
+      "directMigrate": "UPHAAR_DIRECT_URL",
+      "fallback": "DATABASE_URL"
+    },
+    "coreModels": [
+      "User",
+      "JWTRefreshToken",
+      "Occasion",
+      "OccasionMember",
+      "WishlistItem",
+      "ItemImage",
+      "Claim",
+      "Contribution",
+      "LedgerEntry"
+    ],
+    "importantEnums": [
+      "OccasionType",
+      "OccasionSetting",
+      "PotPrivacy",
+      "OccasionStatus",
+      "MemberRole",
+      "ItemKind",
+      "ItemPriority",
+      "ItemStatus",
+      "PriceBand"
+    ],
+    "notableSchemaTraits": [
+      "User has handle, profile fields (bio, likes, dislikes, sizes, city, giftNote), birthdayDay/Month without year, listed flag for discoverability, googleSub, accountReady, sessionVersion, optional passwordHash",
+      "Avatar may be avatarBytes+avatarType and/or avatarPublicId (Cloudinary). ItemImage may be bytes+type and/or publicId",
+      "Occasion is the shared list: unique code, organizer, optional honoree, linkedUserId for profile link, pot privacy NAMED|ANONYMOUS, suggestedPaise, optional targetPaise, status OPEN|SETTLED",
+      "WishlistItem is either a standing shelf wish (occasionId null) or an occasion gift. EXCLUSIVE means one claimer; GOAL is a group fund item",
+      "Claim reserves an exclusive gift. Receiver typically sees taken, not who; organizer of someone else's list may see who; secret swaps hide the name",
+      "Contribution is Razorpay-backed chip-in, status pending until webhook/verify; LedgerEntry records paid movement",
+      "Caps: STANDING_WISH_CAP 30, OCCASION_ITEM_CAP 40, LIST_CAP 40",
+      "Price bands UNDER_500, BAND_500_2K, BAND_2K_5K, BAND_5K_PLUS, GOAL"
+    ]
+  },
+  "backendApi": {
+    "basePrefix": "/api",
+    "routeCount": 30,
+    "majorDomains": [
+      "auth (email/password, Google, complete-account, link/unlink Google, refresh, logout)",
+      "users (me profile, avatar, standing wishes, public profile by handle, search, people-oriented visibility)",
+      "occasions (create, read board, add items, claim/release gifts, claim honoree, invite, settle)",
+      "contributions and Razorpay verify/webhook",
+      "unfurl (shop link preview)",
+      "item images",
+      "health"
+    ],
+    "keyFlows": {
+      "emailSignupLogin": "POST /api/auth/signup then login. Access+refresh cookies for the website; JSON tokens also returned for Flutter. Production requires JWT_SECRET and JWT_REFRESH_SECRET length >= 32",
+      "googleSignIn": "GET /api/auth/google returns public clientId. POST {idToken} verifies with Google. New accounts get accountReady=false and must POST /api/auth/complete-account before AccountGate opens the app",
+      "createOccasion": "POST /api/occasions with kind GIFTS|SWAP|FUND, celebration, for=me optional. Website /occasions/new reads kind/occasion/for query. Returns code for /o/{code}",
+      "occasionBoard": "GET /api/occasions/[code] returns viewer-specific board (privacy of pot, claim visibility, items by price band)",
+      "claimGift": "POST /api/items/[id]/claim and /release. Shelf claims use the same item APIs when applicable",
+      "chipIn": "POST /api/contributions starts Razorpay order; client Checkout; POST /api/payments/razorpay/verify and webhook mark paid via markPaid",
+      "productUnfurl": "POST /api/unfurl reads public product pages with DNS pin + SSRF guards, decompresses gzip, parses JSON-LD/og tags, falls back to slug title for bot-walled shops (Zepto etc.), Amazon/Apple specials for price/image",
+      "profileShelf": "PATCH /api/users/me; POST/DELETE /api/users/me/avatar; POST/DELETE wishes; GET /api/users/[handle] when profileVisibleTo"
+    },
+    "allRoutes": [
+      {
+        "path": "/api/auth/complete-account",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/google",
+        "methods": [
+          "GET",
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/link-google",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/login",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/logout",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/refresh",
+        "methods": [
+          "GET",
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/signup",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/auth/unlink-google",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/contributions",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/contributions/[id]/mock",
+        "methods": [
+          "POST"
+        ],
+        "notes": "Dev/test path; production payments require Razorpay"
+      },
+      {
+        "path": "/api/health",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/api/items/[id]/claim",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/items/[id]/image",
+        "methods": [
+          "GET",
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/items/[id]/release",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/occasions",
+        "methods": [
+          "GET",
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/occasions/[code]",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/api/occasions/[code]/claim-honoree",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/occasions/[code]/invite",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/occasions/[code]/items",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/occasions/[code]/settle",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/payments/razorpay/verify",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/payments/razorpay/webhook",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/unfurl",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/users/me",
+        "methods": [
+          "GET",
+          "PATCH"
+        ]
+      },
+      {
+        "path": "/api/users/me/avatar",
+        "methods": [
+          "POST",
+          "DELETE"
+        ]
+      },
+      {
+        "path": "/api/users/me/wishes",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/api/users/me/wishes/[id]",
+        "methods": [
+          "DELETE"
+        ]
+      },
+      {
+        "path": "/api/users/search",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/api/users/[handle]",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/api/users/[handle]/avatar",
+        "methods": [
+          "GET"
+        ]
+      }
+    ]
+  },
+  "websitePages": {
+    "marketing": [
+      "/",
+      "/faq",
+      "/privacy",
+      "/terms"
+    ],
+    "auth": [
+      "/login",
+      "/welcome (complete Google account)"
+    ],
+    "app": [
+      "/home — signed-in lists; EmptyHome when none",
+      "/people — search friends and opted-in pages",
+      "/me — edit profile and shelf",
+      "/u/[handle] — public page friends see",
+      "/occasions/new — create list (kind/occasion/for query)",
+      "/o/[code] — occasion board"
+    ],
+    "uxNotes": [
+      "SiteHeader: Yours, People, New, first name → /u/{handle}",
+      "SiteFooter FAQ/Privacy/Terms pinned with flex min-h-screen",
+      "NavProgress bar on in-app link clicks",
+      "Skeletons via loading.tsx; Find uses useTransition because query changes stay on /people",
+      "Placeholders use placeholder:text-foreground/35"
+    ]
+  },
+  "backendModules": {
+    "coreLibFiles": [
+      "src/lib/auth.ts — getViewer (React cache + short memory), tokens, forgetViewer",
+      "src/lib/security.ts — assertBrowserOrigin, safeHttpUrl, safeNextPath, requireSafeHttpUrl",
+      "src/lib/http-policy.ts — COOP same-origin-allow-popups, published origin allowlist, CORS host rules",
+      "src/lib/http.ts — json/error/fromError/withSession",
+      "src/lib/occasions.ts — create/list/board/claim/settle/markPaid privacy rules",
+      "src/lib/unfurl.ts — pinnedGet, SSRF, product parse, shop fallbacks",
+      "src/lib/people.ts — peopleFor single query",
+      "src/lib/payments.ts — Razorpay order + signature",
+      "src/lib/cloudinary.ts — private upload/sign/destroy",
+      "src/lib/item-image.ts — rememberProductImage, publicImageUrl, visibility",
+      "src/lib/redis.ts / rate-limit.ts / cache.ts",
+      "src/lib/database-url.ts — Neon URL preference and pooler params",
+      "src/lib/visibility.ts — listed or shared-occasion visibility",
+      "src/lib/money.ts — INR, bands, LIST_KINDS, CELEBRATIONS",
+      "src/lib/google-auth.ts — ID token verification",
+      "src/middleware.ts — security headers, stale access → refresh redirect, CORS"
+    ],
+    "notableBehaviors": [
+      "CSRF: Origin required for cookie sessions without Bearer; published https://uphaar.apps.grok.bot allowed even when Host is private (proxy)",
+      "Rate limit clientAddress uses last x-forwarded-for hop matching IPv4/IPv6",
+      "getViewer deduped per RSC request; 8s memory cache invalidated on profile/avatar/complete-account",
+      "Anonymous pot and secret swaps hide contributor/claimer identity per occasions.ts rules",
+      "Honoree join via email match or one-time invite token; organizer cannot claim the honoree seat themselves"
+    ]
+  },
+  "externalIntegrations": {
+    "neon": {
+      "role": "Production Postgres",
+      "env": [
+        "UPHAAR_DATABASE_URL",
+        "UPHAAR_DIRECT_URL"
+      ],
+      "health": "store:neon when pooled URL used"
+    },
+    "upstashRedis": {
+      "databaseName": "Uphaar",
+      "env": [
+        "UPSTASH_REDIS_REST_URL",
+        "UPSTASH_REDIS_REST_TOKEN",
+        "REDIS_REST_URL",
+        "REDIS_REST_TOKEN"
+      ],
+      "notes": "HTTPS REST only. redis:// URLs fail constructor and fall back to memory limiter"
+    },
+    "cloudinary": {
+      "folder": "Uphaar (avatars/, items/)",
+      "env": [
+        "CLOUDINARY_CLOUD_NAME",
+        "CLOUDINARY_API_KEY",
+        "CLOUDINARY_API_SECRET"
+      ],
+      "delivery": "Private assets; app signs short-lived URLs after visibility check"
+    },
+    "razorpay": {
+      "env": [
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET",
+        "RAZORPAY_WEBHOOK_SECRET"
+      ],
+      "webhook": "POST /api/payments/razorpay/webhook"
+    },
+    "googleOAuthAndSignIn": {
+      "env": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_ADDITIONAL_CLIENT_IDS"
+      ],
+      "web": "GIS button with use_fedcm_for_button",
+      "mobile": "google_sign_in serverClientId",
+      "firebaseAndroid": {
+        "projectId": "uphaar-3f85b",
+        "packageName": "app.uphaar.uphaar",
+        "mobilesdkAppId": "1:655862847264:android:df17d4f7faaf574537e945",
+        "configFile": "mobile/android/app/google-services.json",
+        "notes": "SHA-1/SHA-256 fingerprints required before oauth_client entries appear; App Distribution tester group testers"
+      }
+    }
+  },
+  "mobileApp": {
+    "entrypoint": "mobile/lib/main.dart",
+    "screenCount": 6,
+    "providerCount": 1,
+    "serviceCount": 2,
+    "defaultApiBase": "https://uphaar.apps.grok.bot",
+    "localWeb": "flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3847",
+    "screens": [
+      {
+        "path": "/",
+        "file": "screens/home_screen.dart",
+        "role": "Lists the person organizes or joins"
+      },
+      {
+        "path": "/new",
+        "file": "screens/create_screen.dart",
+        "role": "Create a list"
+      },
+      {
+        "path": "/me",
+        "file": "screens/profile_screen.dart",
+        "role": "Edit page and link/unlink Google"
+      },
+      {
+        "path": "/login",
+        "file": "screens/login_screen.dart",
+        "role": "Email and Google sign-in"
+      },
+      {
+        "path": "/welcome",
+        "file": "screens/complete_account_screen.dart",
+        "role": "Finish Google account"
+      },
+      {
+        "path": "/o/:code",
+        "file": "screens/occasion_screen.dart",
+        "role": "Occasion board, claim, chip-in"
+      }
+    ],
+    "providers": [
+      "providers/auth_provider.dart"
+    ],
+    "services": [
+      "services/api_service.dart",
+      "services/google_sign_in_service.dart"
+    ],
+    "routerHighlights": [
+      "AppShell bottom nav on /, /new, /me",
+      "Redirect to /welcome when accountReady is false",
+      "Unauthenticated New/You pushes /login"
+    ],
+    "distributionSecrets": [
+      "FIREBASE_SERVICE_ACCOUNT",
+      "FIREBASE_ANDROID_APP_ID",
+      "FIREBASE_TESTER_GROUPS (optional, default testers)",
+      "ANDROID_KEYSTORE_BASE64 and passwords/alias (optional; else debug APK)",
+      "APPLE_* and APP_STORE_CONNECT_* for TestFlight",
+      "GOOGLE_CLIENT_ID",
+      "MOBILE_API_BASE_URL"
+    ]
+  },
+  "scriptsAndOps": {
+    "npmScripts": {
+      "dev": "next dev --hostname 0.0.0.0 --port 3847",
+      "build": "prisma generate && next build && node scripts/migrate.mjs",
+      "start": "next start --hostname 0.0.0.0 --port 3847",
+      "db:migrate": "prisma migrate dev",
+      "db:deploy": "node scripts/migrate.mjs",
+      "db:seed": "tsx prisma/seed.ts"
+    },
+    "workflows": [
+      ".github/workflows/mobile-distribute.yml"
+    ],
+    "localPostgres": "docker compose -f docker-compose.dev.yml up -d"
+  },
+  "testing": {
+    "runner": "npx tsx on src/lib/*.test.ts; npx tsc --noEmit; flutter test",
+    "backendSuites": [
+      "src/lib/security.test.ts",
+      "src/lib/redis.test.ts",
+      "src/lib/unfurl.test.ts",
+      "src/lib/cloudinary.test.ts",
+      "src/lib/database-url.test.ts",
+      "src/lib/item-image.test.ts",
+      "src/lib/limits.test.ts",
+      "src/lib/google-auth.test.ts",
+      "src/lib/avatar.test.ts",
+      "src/lib/remote-image.test.ts"
+    ],
+    "mobileSuites": [
+      "mobile/test/widget_test.dart"
+    ],
+    "gaps": [
+      "No end-to-end suite against Neon/Razorpay in CI",
+      "mobile-distribute.yml interpolates workflow_dispatch notes into shell (security note, low)",
+      "auth-panel ?next= still a weak path check (security note, low)"
+    ]
+  },
+  "knownContextFromProductBrief": {
+    "idea": "Gifting without double-buying: one link, claimed gifts, optional chip-in pot, personal shelf before any occasion",
+    "listKinds": [
+      "GIFTS",
+      "SWAP",
+      "FUND"
+    ],
+    "celebrations": [
+      "BIRTHDAY",
+      "WEDDING",
+      "FAREWELL",
+      "ANNIVERSARY",
+      "GRADUATION",
+      "NEW_BABY",
+      "HOUSEWARMING",
+      "WISHLIST"
+    ],
+    "shopsNamedInCopy": [
+      "Blinkit",
+      "Flipkart",
+      "Amazon",
+      "Zepto",
+      "Myntra",
+      "Nykaa",
+      "Ajio",
+      "Meesho",
+      "BigBasket",
+      "JioMart",
+      "Swiggy Instamart",
+      "Apple"
+    ],
+    "notInScope": [
+      "Maps",
+      "email delivery",
+      "background scheduler",
+      "direct phone→Cloudinary upload",
+      "video library",
+      "chat"
+    ]
+  },
+  "functionalRequirements": {
+    "foundationAndArchitecture": [
+      "Single Next.js API for website and Flutter",
+      "Postgres via Prisma; Neon preferred in production",
+      "Optional Redis and Cloudinary with graceful degradation",
+      "Security headers including COOP for Google popup"
+    ],
+    "authenticationAndUserManagement": [
+      "Email/password signup and login with password policy",
+      "Google ID token sign-in; complete-account for new Google users",
+      "Link/unlink Google from profile when password exists",
+      "Session refresh cookies and SessionKeepAlive",
+      "AccountGate blocks unfinished Google accounts"
+    ],
+    "personalPageAndShelf": [
+      "Page at /u/handle with portrait, bio, likes, skips, sizes, gift note, birthday",
+      "Standing shelf wishes with optional shop link and photo",
+      "listed opt-in for People discovery; shared-list viewers always can open",
+      "Edit on /me; view on /u/handle"
+    ],
+    "occasionLists": [
+      "Create gifts, swap, or fund lists",
+      "Deep links from empty home tiles",
+      "Add products with unfurl + optional own photo",
+      "Claim/release exclusive gifts",
+      "Settle list with note",
+      "Honoree invite by email or private token"
+    ],
+    "paymentsAndPrivacy": [
+      "Razorpay chip-in only; nothing paid without confirmation",
+      "NAMED pot: receiver sees who paid; gifters see total",
+      "ANONYMOUS pot: amounts and names hidden from receiver and organizer as designed",
+      "Claim visibility differs for receiver, organizer, swap"
+    ],
+    "productLinks": [
+      "Server-side unfurl with SSRF protection",
+      "Fallback title from URL slug when shop bot-walls",
+      "Apple and Amazon parse name/price/image when the page is readable",
+      "Strip EXIF location; max 1.2 MB uploads"
+    ],
+    "peopleAndDiscovery": [
+      "People search by name/city/likes with Find pending UI",
+      "Friends who share lists sorted first"
+    ],
+    "mobileParity": [
+      "Lists, create, profile, occasion board, Google auth",
+      "Firebase App Distribution for Android testers"
+    ],
+    "plannedOrDeferred": [
+      "Fix auth-panel next= open-redirect hardening",
+      "Pass Android release notes without shell interpolation",
+      "Wire Firebase SHA fingerprints + refreshed google-services.json for Google sign-in on release APKs",
+      "Broader Flutter feature parity with every website surface (People, full shelf photo upload UX)"
+    ]
+  },
+  "prTracking": {
+    "merged": [
+      {
+        "number": 22,
+        "title": "Speed up pages and show when a click is working"
+      },
+      {
+        "number": 21,
+        "title": "Keep sign-in working when Redis cannot start"
+      },
+      {
+        "number": 20,
+        "title": "Accept sign-in from the published site"
+      },
+      {
+        "number": 19,
+        "title": "Harden visitor addresses and add Android and iOS distribution"
+      },
+      {
+        "number": 17,
+        "title": "Store profile and product photos in Cloudinary"
+      },
+      {
+        "number": 16,
+        "title": "Close the security-review blockers before publishing"
+      },
+      {
+        "number": 14,
+        "title": "Connect Uphaar to its Upstash Redis database"
+      },
+      {
+        "number": 13,
+        "title": "Store Uphaar data in the Neon production branch"
+      },
+      {
+        "number": 11,
+        "title": "Sign in with Google"
+      },
+      {
+        "number": 10,
+        "title": "Add the tagline, and lay the landing notes out for the screen"
+      },
+      {
+        "number": 9,
+        "title": "Keep the circle, the pages, and the Uphaar name"
+      },
+      {
+        "number": 6,
+        "title": "Keep a product photo, and add one when the shop will not send it"
+      },
+      {
+        "number": 5,
+        "title": "Show what people want, and read a product from its shop link"
+      },
+      {
+        "number": 4,
+        "title": "Link a list to a friend's page"
+      },
+      {
+        "number": 3,
+        "title": "Give signed-in people a page before any list exists"
+      },
+      {
+        "number": 2,
+        "title": "Show each person a different list, and make the page a product list"
+      },
+      {
+        "number": 1,
+        "title": "Let the landing lean, and stamp a gift when it is taken"
+      }
+    ],
+    "open": []
+  },
+  "implementationStatus": {
+    "overallCompletion": "Core gifting product is live on https://uphaar.apps.grok.bot with website + Flutter clients, Neon, Redis, Cloudinary, Razorpay hooks, and Google sign-in",
+    "completedFeatures": [
+      "Auth (email + Google + complete-account)",
+      "Personal page and shelf",
+      "Occasion create/board/claim/settle",
+      "Chip-in via Razorpay",
+      "Product unfurl and photo keep",
+      "People search",
+      "Empty home and nav UX feedback",
+      "Mobile distribution workflow scaffolding"
+    ],
+    "inProgressFeatures": [
+      "Android Firebase fingerprint + google-services.json OAuth population for phone Google sign-in"
+    ],
+    "plannedFeatures": [
+      "Security-note fixes for next= and release-notes shell",
+      "Deeper Flutter parity"
+    ],
+    "totalPRs": 22,
+    "mergedPRs": 17,
+    "openPRs": 0,
+    "mainBranchStable": true,
+    "activeStack": "main at 5c952f4 (merge of #22); documentation PR for this context.json",
+    "notes": "Auto-Publish on: merging to main updates the live app. Non-main publish-app builds previews only"
+  },
+  "hotspotsForFurtherDeepDive": [
+    "src/lib/occasions.ts privacy matrix for pot and claims",
+    "src/lib/unfurl.ts pinnedGet + shop-specific parsers",
+    "src/lib/http-policy.ts published-origin CORS",
+    "src/components/auth-panel.tsx next= handling (open redirect note)",
+    "src/lib/payments.ts webhook vs verify paths",
+    "markPaid/claimItem anonymity edge cases noted in earlier security review",
+    "Avatar/item upload size checked after formData buffer",
+    ".github/workflows/mobile-distribute.yml notes interpolation",
+    "Flutter occasion_screen chip-in vs website Checkout parity",
+    "AccountGate + middleware refresh interaction on stale access tokens"
+  ],
+  "productionOps": {
+    "hosting": "Cursor / Grok Build Apps (public slug uphaar)",
+    "liveUrl": "https://uphaar.apps.grok.bot",
+    "secretsBound": [
+      "UPHAAR_DATABASE_URL",
+      "UPHAAR_DIRECT_URL",
+      "JWT_SECRET",
+      "JWT_REFRESH_SECRET",
+      "UPSTASH/REDIS_REST_*",
+      "CLOUDINARY_*",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_ADDITIONAL_CLIENT_IDS",
+      "RAZORPAY_*"
+    ],
+    "healthEndpoint": "/api/health",
+    "firebase": "uphaar-3f85b for Android App Distribution",
+    "publishModel": "Merge to main with Auto-Publish; preview builds from feature branches"
+  },
+  "nextFeaturePipeline": {
+    "updatedAt": "2026-12-08",
+    "priorityOrder": [
+      "Commit google-services.json under mobile/android/app after SHA fingerprints",
+      "Finish Android App Distribution secrets and first tester build",
+      "Fix low security notes (next= and workflow notes) in a later publish",
+      "Expand Flutter shelf/People parity with the website"
+    ]
+  }
+}
