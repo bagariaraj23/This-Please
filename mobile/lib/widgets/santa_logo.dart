@@ -250,10 +250,18 @@ class _SnowPainter extends CustomPainter {
 
 /// The soft cream disc the Santa sits on in the bottom bar.
 class SantaDisc extends StatelessWidget {
-  const SantaDisc({super.key, this.size = 62, this.selected = false});
+  const SantaDisc({
+    super.key,
+    this.size = 62,
+    this.selected = false,
+    this.child,
+  });
 
   final double size;
   final bool selected;
+
+  /// What sits on the disc. The Santa face when null.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +286,7 @@ class SantaDisc extends StatelessWidget {
           ),
         ],
       ),
-      child: SantaLogo(size: size * 0.78),
+      child: child ?? SantaLogo(size: size * 0.78),
     );
   }
 }

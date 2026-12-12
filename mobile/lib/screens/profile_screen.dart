@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../format.dart';
 import '../providers/auth_provider.dart';
+import '../providers/festival_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
 import '../widgets/uphaar_components.dart';
@@ -438,6 +439,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _FestivalSettings(),
         const UphaarSectionLabel(
           kicker: 'Edit your page',
           title: 'What friends should know',
@@ -1282,6 +1284,72 @@ class _AddWishSheetState extends State<_AddWishSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Festival look on or off, plus (debug builds only) a preview of any festival or the Event Planner.
+class _FestivalSettings extends StatelessWidget {
+  const _FestivalSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final fp = context.watch<FestivalProvider>();
+    final active = fp.active;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const ValueKey('festival-look'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              active == null
+                  ? 'Dress the app for festivals'
+                  : '${active.emoji} Dress the app for ${active.name}',
+            ),
+            subtitle: const Text(
+              'Colours, the centre button and a little sparkle follow the season. Turn off for the classic look.',
+            ),
+            value: fp.useFestivalLook,
+            onChanged: fp.setUseFestivalLook,
+          ),
+          if (fp.devTools) ...[
+            const SizedBox(height: 8),
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Developer: preview a festival',
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  key: const ValueKey('dev-festival'),
+                  isDense: true,
+                  isExpanded: true,
+                  value: fp.devOverride ?? 'auto',
+                  items: [
+                    const DropdownMenuItem(
+                      value: 'auto',
+                      child: Text('Automatic (by date)'),
+                    ),
+                    const DropdownMenuItem(
+                      value: 'none',
+                      child: Text('📅 Event Planner (no festival)'),
+                    ),
+                    for (final f in fp.registry.festivals)
+                      DropdownMenuItem(
+                        value: f.id,
+                        child: Text('${f.emoji} ${f.name}'),
+                      ),
+                  ],
+                  onChanged: (v) =>
+                      fp.setDevOverride(v == null || v == 'auto' ? null : v),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

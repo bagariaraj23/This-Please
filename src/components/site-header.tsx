@@ -2,9 +2,11 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { BrandMark } from "@/components/brand-mark";
 import { Portrait } from "@/components/portrait";
-import { SantaDisc } from "@/components/santa-mark";
+import { FestivalDisc } from "@/components/festival-mark";
+import type { FestivalState } from "@/lib/festival-server";
+import { PLANNER } from "@/lib/festivals";
 
-export async function SiteHeader() {
+export async function SiteHeader({ state }: { state: FestivalState }) {
   const viewer = await getViewer();
 
   return (
@@ -26,10 +28,23 @@ export async function SiteHeader() {
         <Link href="/occasions/new" className="py-1 text-muted-foreground hover:text-foreground">
           New
         </Link>
-        <Link href="/santa" className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground hover:text-primary">
-          <SantaDisc size={26} />
-          Santa
-        </Link>
+        {/* The centre of the app's bottom bar is the festival in season; out of season it is the Event Planner. The site mirrors that. */}
+        {state.festival ? (
+          <>
+            <Link href="/events" className="py-1 text-muted-foreground hover:text-foreground">
+              {PLANNER.tab}
+            </Link>
+            <Link href="/santa" className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground hover:text-primary" data-testid="festival-nav">
+              <FestivalDisc festival={state.festival} size={26} />
+              {state.festival.copy.tab}
+            </Link>
+          </>
+        ) : (
+          <Link href="/events" className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground hover:text-primary" data-testid="festival-nav">
+            <span className="inline-grid size-[26px] place-items-center rounded-full border border-border bg-[#fffbf6] text-sm shadow-sm" aria-hidden="true">{PLANNER.emoji}</span>
+            {PLANNER.tab}
+          </Link>
+        )}
         {viewer ? (
           <Link href={`/u/${viewer.handle}`} className="inline-flex items-center gap-2 py-1 hover:text-foreground">
             {viewer.hasAvatar && <Portrait small name={viewer.displayName} src={`/api/users/${viewer.handle}/avatar`} />}

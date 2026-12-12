@@ -3,9 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../format.dart';
-import '../providers/theme_provider.dart';
+import '../festival/festival.dart';
+import '../providers/festival_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
+import '../widgets/festival_mark.dart';
+import '../widgets/festival_widgets.dart';
 import '../widgets/santa_logo.dart';
 import '../widgets/santa_widgets.dart';
 import '../widgets/uphaar_components.dart';
@@ -23,7 +26,8 @@ String santaStatusLabel(String status) {
   }
 }
 
-/// The Secret Santa tab: events you run or have joined, and a way to start or join one.
+/// The festival tab: the exchange for the festival in season (Secret Santa at Christmas, a Diwali Gift Swap at
+/// Diwali, and so on), with the events you run or have joined, and a way to start or join one.
 class SantaScreen extends StatefulWidget {
   const SantaScreen({super.key});
 
@@ -63,12 +67,12 @@ class _SantaScreenState extends State<SantaScreen> {
     }
   }
 
-  Future<void> _joinWithCode() async {
+  Future<void> _joinWithCode(String copyEvent) async {
     final code = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const _JoinSheet(),
+      builder: (_) => _JoinSheet(event: copyEvent),
     );
     if (code == null || !mounted) return;
     await context.push('/santa/$code');
@@ -83,20 +87,21 @@ class _SantaScreenState extends State<SantaScreen> {
   @override
   Widget build(BuildContext context) {
     final p = UphaarPalette.of(context);
-    final christmas =
-        context.watch<ThemeProvider>().preset == UphaarBrandPreset.christmas;
+    final fp = context.watch<FestivalProvider>();
+    // Out of season (an old link, a developer preview) the hub keeps the original, Christmas.
+    final festival = fp.active ?? fp.registry.byId('christmas');
+    final copy = festival?.copy ?? FestivalCopy.christmas;
+    Widget mark(double size) => festival == null
+        ? SantaLogo(size: size)
+        : FestivalMarkIcon(festival: festival, size: size);
     final invites = _events.where((e) => e['role'] == 'INVITED').toList();
     final mine = _events.where((e) => e['role'] != 'INVITED').toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            SantaLogo(size: 30),
-            SizedBox(width: 10),
-            Text('Secret Santa'),
-          ],
+          children: [mark(30), const SizedBox(width: 10), Text(copy.event)],
         ),
       ),
       body: RefreshIndicator(
@@ -106,12 +111,15 @@ class _SantaScreenState extends State<SantaScreen> {
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
           children: [
             _Hero(
-              snow: christmas,
+              copy: copy,
+              mark: mark(46),
+              particles: festival?.particles ?? const ['❄️', '🎁', '⭐'],
+              countdown: festival?.mechanics.countdown == true,
               onStart: () async {
                 await context.push('/santa/new');
                 if (mounted) _load();
               },
-              onJoin: _joinWithCode,
+              onJoin: () => _joinWithCode(copy.event),
             ),
             const SizedBox(height: 28),
             if (invites.isNotEmpty) ...[
@@ -152,7 +160,7 @@ class _SantaScreenState extends State<SantaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SantaLogo(size: 44),
+                    mark(44),
                     const SizedBox(height: 14),
                     Text(
                       'No events yet',
@@ -183,14 +191,20 @@ class _SantaScreenState extends State<SantaScreen> {
 
 class _Hero extends StatelessWidget {
   const _Hero({
+    required this.copy,
+    required this.mark,
+    required this.particles,
+    required this.countdown,
     required this.onStart,
     required this.onJoin,
-    required this.snow,
   });
 
+  final FestivalCopy copy;
+  final Widget mark;
+  final List<String> particles;
+  final bool countdown;
   final VoidCallback onStart;
   final VoidCallback onJoin;
-  final bool snow;
 
   @override
   Widget build(BuildContext context) {
@@ -202,66 +216,81 @@ class _Hero extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Stack(
           children: [
-            if (snow) const Positioned.fill(child: SnowOverlay(flakes: 22)),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFFFBF6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const SantaLogo(size: 46),
-                    ),
-                    const Spacer(),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Draw names. Keep it secret.',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: p.onDeep, fontSize: 25),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Everyone gets one person to gift. Only you know who, and only your Santa sees your wishlist.',
-                  style: TextStyle(
-                    color: p.onDeep.withValues(alpha: 0.86),
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: onStart,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.deepAccent,
-                        foregroundColor: p.deep,
-                      ),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Start an event'),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: onJoin,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: p.onDeep,
-                        backgroundColor: Colors.transparent,
-                        side: BorderSide(
-                          color: p.onDeep.withValues(alpha: 0.5),
+            const Positioned.fill(child: FestivalFx(count: 22)),
+            TapBurst(
+              particles: particles,
+              captions: copy.tapCaptions,
+              captionColor: p.onDeep.withValues(alpha: 0.8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFFFBF6),
+                          shape: BoxShape.circle,
                         ),
+                        child: mark,
                       ),
-                      icon: const Icon(Icons.vpn_key_outlined),
-                      label: const Text('Join with a code'),
+                      const Spacer(),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    copy.hubTitle,
+                    key: const ValueKey('hub-title'),
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(color: p.onDeep, fontSize: 25),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    copy.hubSubtitle,
+                    style: TextStyle(
+                      color: p.onDeep.withValues(alpha: 0.86),
+                      height: 1.5,
+                    ),
+                  ),
+                  if (countdown) ...[
+                    const SizedBox(height: 14),
+                    DefaultTextStyle.merge(
+                      style: TextStyle(color: p.deepAccent),
+                      child: const NewYearCountdown(),
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 22),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FilledButton.icon(
+                        key: const ValueKey('hub-start'),
+                        onPressed: onStart,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.deepAccent,
+                          foregroundColor: p.deep,
+                        ),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(copy.start),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('hub-join'),
+                        onPressed: onJoin,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.onDeep,
+                          backgroundColor: Colors.transparent,
+                          side: BorderSide(
+                            color: p.onDeep.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        icon: const Icon(Icons.vpn_key_outlined),
+                        label: Text(copy.join),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -319,6 +348,12 @@ class _EventCard extends StatelessWidget {
                       ? Icons.lock_outline_rounded
                       : Icons.celebration_outlined,
                 ),
+              if ((event['eventName'] as String?) != null)
+                SantaChip(
+                  label: '${event['emoji'] ?? ''} ${event['eventName']}'.trim(),
+                  background: p.surfaceTint,
+                  foreground: p.muted,
+                ),
               SantaChip(
                 label: '$joined joined',
                 icon: Icons.people_outline_rounded,
@@ -348,7 +383,9 @@ class _EventCard extends StatelessWidget {
 }
 
 class _JoinSheet extends StatefulWidget {
-  const _JoinSheet();
+  const _JoinSheet({this.event = 'Secret Santa'});
+
+  final String event;
 
   @override
   State<_JoinSheet> createState() => _JoinSheetState();
@@ -407,7 +444,7 @@ class _JoinSheetState extends State<_JoinSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Join a Secret Santa',
+            'Join a ${widget.event}',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 6),

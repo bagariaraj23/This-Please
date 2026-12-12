@@ -3,10 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
+import 'providers/festival_provider.dart';
 import 'theme/uphaar_theme.dart';
-import 'widgets/santa_logo.dart';
+import 'widgets/festival_mark.dart';
 
-/// Phone frame for the main screens: Lists, Create, Secret Santa (centre), People, You.
+/// Phone frame for the main screens: Lists, Create, the centre (the festival in season, or the Event Planner), People, You.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child});
 
@@ -14,7 +15,11 @@ class AppShell extends StatelessWidget {
 
   static int indexFor(String path) {
     if (path.startsWith('/new')) return 1;
-    if (path.startsWith('/santa')) return 2;
+    if (path.startsWith('/santa') ||
+        path.startsWith('/events') ||
+        path.startsWith('/e/')) {
+      return 2;
+    }
     if (path.startsWith('/people')) return 3;
     if (path.startsWith('/me')) return 4;
     return 0;
@@ -22,18 +27,35 @@ class AppShell extends StatelessWidget {
 
   static const _paths = ['/', '/new', '/santa', '/people', '/me'];
 
+  /// The centre goes to the festival's hub in season, and to the Event Planner the rest of the year.
+  static String centrePath(bool inSeason) => inSeason ? '/santa' : '/events';
+
   @override
   Widget build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
     final index = indexFor(path);
+    final festival = context.watch<FestivalProvider>();
     return Scaffold(
       body: child,
       bottomNavigationBar: _UphaarNavBar(
         index: index,
+        label: festival.centreLabel,
+        disc: CentreDisc(
+          festival: festival.active,
+          plannerEmoji: festival.registry.planner.emoji,
+          size: 58,
+          selected: index == 2,
+        ),
         onSelected: (next) {
           final auth = context.read<AuthProvider>();
           if (next != 0 && !auth.signedIn) {
             context.push('/login');
+            return;
+          }
+          if (next == 2) {
+            context.go(
+              centrePath(context.read<FestivalProvider>().active != null),
+            );
             return;
           }
           context.go(_paths[next]);
@@ -44,9 +66,16 @@ class AppShell extends StatelessWidget {
 }
 
 class _UphaarNavBar extends StatelessWidget {
-  const _UphaarNavBar({required this.index, required this.onSelected});
+  const _UphaarNavBar({
+    required this.index,
+    required this.label,
+    required this.disc,
+    required this.onSelected,
+  });
 
   final int index;
+  final String label;
+  final Widget disc;
   final ValueChanged<int> onSelected;
 
   static const _overhang = 24.0;
@@ -98,7 +127,7 @@ class _UphaarNavBar extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
-                              'Santa',
+                              label,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: index == 2
@@ -136,12 +165,12 @@ class _UphaarNavBar extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     selected: index == 2,
-                    label: 'Secret Santa',
+                    label: label,
                     child: GestureDetector(
                       key: const ValueKey('santa-tab'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onSelected(2),
-                      child: SantaDisc(size: 58, selected: index == 2),
+                      child: disc,
                     ),
                   ),
                 ),

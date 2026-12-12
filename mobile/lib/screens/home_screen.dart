@@ -4,10 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../providers/auth_provider.dart';
-import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
-import '../widgets/santa_logo.dart';
+import '../widgets/festival_widgets.dart';
 import '../widgets/uphaar_components.dart';
 import '../widgets/uphaar_logo.dart';
 
@@ -282,9 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          if (context.watch<ThemeProvider>().preset ==
-              UphaarBrandPreset.christmas)
-            const Positioned.fill(child: SnowOverlay(flakes: 22)),
+          const Positioned.fill(child: FestivalFx(count: 22)),
         ],
       ),
     );

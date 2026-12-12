@@ -66,9 +66,35 @@ String extractSantaCode(String input) {
 }
 
 /// The message people paste into WhatsApp. The link opens the app if it is installed, or the website.
-String santaInviteMessage(String title, String code, String webBase) {
+String santaInviteMessage(
+  String title,
+  String code,
+  String webBase, {
+  String eventName = 'Secret Santa',
+  String emoji = '🎅',
+  String tab = 'Santa',
+}) {
   final base = webBase.endsWith('/')
       ? webBase.substring(0, webBase.length - 1)
       : webBase;
-  return 'Join my Secret Santa "$title" on Uphaar 🎅\n$base/s/$code\nOr open the app, tap the Santa tab, and enter the code $code.';
+  return 'Join my $eventName "$title" on Uphaar $emoji\n$base/s/$code\nOr open the app, tap the $tab tab, and enter the code $code.';
+}
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// `2026-12-24T12:30:00Z` as the phone's own clock reads it: `Thu, 24 Dec · 6:00 pm`.
+String formatWhen(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return iso;
+  final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final minute = d.minute.toString().padLeft(2, '0');
+  final ampm = d.hour < 12 ? 'am' : 'pm';
+  return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} · $h12:$minute $ampm';
+}
+
+/// Spots as a short phrase: `3 spots left`, `1 spot left`, `Full`.
+String spotsText(int? left) {
+  if (left == null) return '';
+  if (left <= 0) return 'Full';
+  return '$left ${left == 1 ? 'spot' : 'spots'} left';
 }

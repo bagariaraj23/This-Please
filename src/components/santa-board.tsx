@@ -6,18 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Portrait } from "@/components/portrait";
-import { SantaMark } from "@/components/santa-mark";
+import { FestivalMark } from "@/components/festival-mark";
+import { Flourish, IntentBox, NewYearCountdown, ProgressRow } from "@/components/festival-bits";
 import { OpenInApp } from "@/components/open-in-app";
 import { useSantaAction } from "@/components/santa-actions";
 import { api } from "@/lib/client";
 import { formatInr } from "@/lib/money";
-import { CLUE_PROMPTS, countdownText, inviteMessage, santaStatusLabel, shortDate } from "@/lib/santa-copy";
+import { countdownText, inviteMessage, santaStatusLabel, shortDate } from "@/lib/santa-copy";
 import type { SantaView } from "@/lib/santa";
 
-type Member = { handle: string; displayName: string; hasAvatar: boolean; status: string; isOrganizer: boolean; isMe: boolean };
+type Member = { handle: string; displayName: string; hasAvatar: boolean; status: string; isOrganizer: boolean; isMe: boolean; team: string };
 type Person = { handle: string; displayName: string; hasAvatar: boolean };
 type Full = Extract<SantaView, { preview: false }>;
 
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const avatar = (p: { handle: string; hasAvatar: boolean }) => (p.hasAvatar ? `/api/users/${p.handle}/avatar` : "");
 
 function Pill({ children, tone }: { children: React.ReactNode; tone?: "quiet" | "sage" }) {
@@ -53,7 +55,7 @@ function Confetti() {
   );
 }
 
-function GiftBox({ onOpened }: { onOpened: () => void }) {
+function GiftBox({ onOpened, title }: { onOpened: () => void; title: string }) {
   const [state, setState] = useState<"idle" | "shaking" | "opening">("idle");
   function open() {
     if (state !== "idle") return;
@@ -69,7 +71,7 @@ function GiftBox({ onOpened }: { onOpened: () => void }) {
   return (
     <div className="space-y-5 py-4 text-center">
       <div>
-        <h2 className="text-3xl">Your giftee is waiting</h2>
+        <h2 className="text-3xl">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">Click the gift to open it</p>
       </div>
       <button type="button" aria-label="Open your gift" onClick={open} className={`giftbox ${state === "shaking" ? "shaking" : ""} ${state === "opening" ? "opening" : ""}`}>
@@ -114,6 +116,9 @@ function Facts({ g }: { g: NonNullable<Full["giftee"]> }) {
 
 export function SantaBoard({ view }: { view: Full }) {
   const { act, busy, toast, router } = useSantaAction(view.code);
+  const t = view.variant.copy;
+  const v = view.variant;
+  const glyph = v.emoji;
   const [opened, setOpened] = useState(false);
   const [origin, setOrigin] = useState("");
   const [handle, setHandle] = useState("");
@@ -162,10 +167,10 @@ export function SantaBoard({ view }: { view: Full }) {
   }
 
   async function shareInvite() {
-    const text = inviteMessage(view.title, link, view.code);
+    const text = inviteMessage(view.title, link, view.code, t.event, v.emoji, t.tab);
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: `Secret Santa: ${view.title}`, text, url: link });
+        await navigator.share({ title: `${t.event}: ${view.title}`, text, url: link });
         return;
       } catch {
         return; // cancelled
@@ -192,16 +197,44 @@ export function SantaBoard({ view }: { view: Full }) {
     <main className="mx-auto max-w-3xl space-y-8 px-5 pb-24">
       {confetti && <Confetti />}
       <div>
-        <p className="kicker">Secret Santa</p>
+        <p className="kicker">{t.event}</p>
         <h1 className="mt-2 text-5xl">{view.title}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Pill>{santaStatusLabel(view.status)}</Pill>
           {countdown && view.status !== "REVEALED" && <Pill tone="sage">{countdown}</Pill>}
           {view.budgetPaise ? <Pill tone="quiet">Budget {formatInr(view.budgetPaise)}</Pill> : null}
           {view.exchangeAt && <Pill tone="quiet">Exchange {shortDate(view.exchangeAt)}</Pill>}
+          {view.myTeam && <Pill>{view.myTeam}</Pill>}
         </div>
+        {v.mechanics.countdown && view.status !== "REVEALED" && <div className="mt-4"><NewYearCountdown /></div>}
         {view.note.trim() && <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">{view.note}</p>}
       </div>
+
+      {view.myStatus === "JOINED" && view.status !== "REVEALED" && (
+        <>
+          <ProgressRow steps={view.progress.steps} done={view.progress.done} glyph={glyph} community={view.community} />
+          {v.mechanics.intent && (
+            <IntentBox key={view.myIntent} code={view.code} label={t.intentLabel} hint={t.intentHint} placeholder={t.intentPlaceholder} initial={view.myIntent} />
+          )}
+        </>
+      )}
+
+      {v.mechanics.teams && view.status !== "OPEN" && (
+        <section className="space-y-3" data-testid="teams">
+          <h2 className="text-3xl">Teams</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {v.teams
+              .map((name) => ({ name, people: members.filter((m) => m.team === name) }))
+              .filter((team) => team.people.length > 0)
+              .map((team) => (
+                <div key={team.name} className="rounded-2xl border border-border bg-card p-4">
+                  <p className="text-sm font-semibold">{team.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{team.people.map((m) => (m.isMe ? "You" : m.displayName.split(" ")[0])).join(", ")}</p>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
 
       {view.myStatus === "INVITED" && (
         <section className="rounded-2xl border border-border bg-card p-5">
@@ -224,7 +257,7 @@ export function SantaBoard({ view }: { view: Full }) {
 
       {view.myStatus !== "INVITED" && view.status === "OPEN" && (
         <>
-          <section className="santa-hero">
+          <Flourish className="santa-hero" particles={v.particles} captions={t.tapCaptions}>
             <p className="kicker kicker-gold">Join code</p>
             <p className="santa-code mt-3" data-testid="santa-code">{view.code}</p>
             <p className="muted mt-3 text-sm">Share it with everyone who should be in the draw.</p>
@@ -239,7 +272,7 @@ export function SantaBoard({ view }: { view: Full }) {
                 Copy code
               </Button>
             </div>
-          </section>
+          </Flourish>
 
           <section className="space-y-3">
             <h2 className="text-3xl">Who is in · {joined.length}</h2>
@@ -326,7 +359,7 @@ export function SantaBoard({ view }: { view: Full }) {
           ) : (
             <section className="space-y-4">
               <Link href="/me" className="block rounded-2xl bg-[var(--tint-sage)] p-4 text-sm leading-6 text-[var(--on-sage)]">
-                Add a few wishes to your shelf. Once names are drawn, only your Santa will see them. →
+                Add a few wishes to your shelf. Once names are drawn, only your {t.giver} will see them. →
               </Link>
               <Button
                 type="button"
@@ -349,14 +382,14 @@ export function SantaBoard({ view }: { view: Full }) {
           {giftee ? (
             !opened ? (
               <section className="rounded-3xl border border-border bg-card px-5 py-8">
-                <GiftBox onOpened={markOpened} />
+                <GiftBox onOpened={markOpened} title={t.giftBoxTitle} />
               </section>
             ) : (
               <section className="space-y-5">
                 <div className="flex items-center gap-5 rounded-3xl bg-[color-mix(in_oklch,var(--primary)_12%,var(--card))] p-5" data-testid="giftee-card">
                   <Portrait name={giftee.displayName} src={avatar(giftee)} />
                   <div>
-                    <p className="kicker kicker-primary">You are Santa for</p>
+                    <p className="kicker kicker-primary">Your {t.recipient}</p>
                     <h2 className="text-4xl">{giftee.displayName}</h2>
                     {giftee.city && <p className="text-sm text-muted-foreground">{giftee.city}</p>}
                   </div>
@@ -364,6 +397,12 @@ export function SantaBoard({ view }: { view: Full }) {
                 <p className="text-sm leading-6 text-muted-foreground">
                   {view.budgetPaise ? `Keep it near ${formatInr(view.budgetPaise)}. ` : ""}Shh, they must not find out it is you.
                 </p>
+                {giftee.intent && (
+                  <div className="rounded-2xl bg-[var(--tint-sage)] p-4 text-[var(--on-sage)]" data-testid="giftee-intent">
+                    <p className="kicker" style={{ color: "inherit" }}>What {giftee.displayName.split(" ")[0]} told you</p>
+                    <p className="mt-1 text-sm leading-6">{giftee.intent}</p>
+                  </div>
+                )}
                 <div>
                   <h3 className="text-3xl">{giftee.displayName}’s wishlist</h3>
                   <p className="text-xs text-muted-foreground">Only you can see this.</p>
@@ -371,7 +410,7 @@ export function SantaBoard({ view }: { view: Full }) {
                 <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
                   <Facts g={giftee} />
                   {giftee.shelf.length === 0 && !giftee.likes && !giftee.giftNote && (
-                    <p className="text-sm text-muted-foreground">{giftee.displayName} has not added anything yet. A clue might nudge them to.</p>
+                    <p className="text-sm text-muted-foreground">{giftee.displayName} has not added anything yet. A {t.clue} might nudge them to.</p>
                   )}
                   {giftee.shelf.map((w) => (
                     <div key={w.id} className="flex items-center gap-4 border-t border-border pt-4 first:border-0 first:pt-0">
@@ -392,7 +431,7 @@ export function SantaBoard({ view }: { view: Full }) {
 
                 <div className="space-y-3">
                   <div>
-                    <h3 className="text-3xl">Send a clue</h3>
+                    <h3 className="text-3xl">Send a {t.clue}</h3>
                     <p className="text-xs text-muted-foreground">Anonymous, signed with your codename. {giftee.cluesLeft} left.</p>
                   </div>
                   {giftee.cluesSent.map((c) => (
@@ -401,7 +440,7 @@ export function SantaBoard({ view }: { view: Full }) {
                   {giftee.cluesLeft > 0 && (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        {CLUE_PROMPTS.map((prompt) => (
+                        {t.prompts.map((prompt) => (
                           <button key={prompt} type="button" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs hover:bg-muted" onClick={() => setClue(prompt)}>
                             {prompt}
                           </button>
@@ -413,10 +452,10 @@ export function SantaBoard({ view }: { view: Full }) {
                         className="h-10 px-5"
                         disabled={busy || clue.trim().length < 2}
                         onClick={async () => {
-                          if (await act("clues", { text: clue.trim() }, "Clue sent. Sneaky!")) setClue("");
+                          if (await act("clues", { text: clue.trim() }, "Sent. Sneaky!")) setClue("");
                         }}
                       >
-                        Send clue
+                        Send {t.clue}
                       </Button>
                     </>
                   )}
@@ -431,11 +470,11 @@ export function SantaBoard({ view }: { view: Full }) {
             <>
               <section className="space-y-3">
                 <div>
-                  <h2 className="text-3xl">Clues from your Santa</h2>
+                  <h2 className="text-3xl">{cap(t.clues)} from your {t.giver}</h2>
                   <p className="text-xs text-muted-foreground">Signed {santa.codename}.</p>
                 </div>
                 {santa.clues.length === 0 ? (
-                  <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Nothing yet. Your Santa is thinking…</p>
+                  <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Nothing yet. Your {t.giver} is thinking…</p>
                 ) : (
                   santa.clues.map((c) => (
                     <div key={c.id} className="clue max-w-md">
@@ -447,8 +486,8 @@ export function SantaBoard({ view }: { view: Full }) {
               </section>
               <section className="space-y-3">
                 <div>
-                  <h2 className="text-3xl">Guess your Santa</h2>
-                  <p className="text-xs text-muted-foreground">You get one guess. The answer is revealed on Reveal Day.</p>
+                  <h2 className="text-3xl">Guess your {t.giver}</h2>
+                  <p className="text-xs text-muted-foreground">You get one guess. The answer is revealed on {t.reveal}.</p>
                 </div>
                 {santa.guess ? (
                   <p className="rounded-xl bg-[var(--tint-sage)] px-4 py-3 text-sm text-[var(--on-sage)]">You guessed {santa.guess.displayName}. We will see on Reveal Day!</p>
@@ -476,7 +515,7 @@ export function SantaBoard({ view }: { view: Full }) {
 
           {view.isOrganizer && (
             <section className="santa-hero space-y-3">
-              <h2 className="text-3xl">Reveal Day</h2>
+              <h2 className="text-3xl">{t.reveal}</h2>
               <p className="muted text-sm leading-6">
                 {view.exchangeAt ? `Everyone is revealed automatically on ${shortDate(view.exchangeAt)}, or you can do it now.` : "When everyone has exchanged gifts, reveal who gave to whom."}
               </p>
@@ -484,9 +523,9 @@ export function SantaBoard({ view }: { view: Full }) {
                 type="button"
                 className="santa-gold-button h-10 px-5"
                 disabled={busy}
-                onClick={() => ask("Reveal everyone?", "Every Santa is shown to the whole group. This cannot be undone.", "Reveal", () => act("reveal"))}
+                onClick={() => ask("Reveal everyone?", `Every ${t.giver} is shown to the whole group. This cannot be undone.`, "Reveal", () => act("reveal"))}
               >
-                Reveal all Santas
+                Reveal everyone
               </Button>
             </section>
           )}
@@ -511,7 +550,7 @@ export function SantaBoard({ view }: { view: Full }) {
           {santa?.revealed && (
             <section className="santa-hero text-center" data-testid="santa-revealed">
               <div className="mx-auto w-fit"><Portrait name={santa.revealed.displayName} src={avatar(santa.revealed)} /></div>
-              <p className="kicker kicker-gold mt-5">Your Secret Santa was</p>
+              <p className="kicker kicker-gold mt-5">Your {t.giver} was</p>
               <p className="display mt-1 text-5xl">{santa.revealed.displayName}</p>
               <p className="mt-4">
                 <span className="santa-pill santa-gold-button">
@@ -522,8 +561,8 @@ export function SantaBoard({ view }: { view: Full }) {
           )}
           {giftee && (
             <p className="flex items-center gap-3 rounded-2xl bg-[color-mix(in_oklch,var(--primary)_12%,var(--card))] p-4 text-sm leading-6">
-              <SantaMark size={32} />
-              {giftee.guessedMe ? `You were ${giftee.displayName}’s Santa, and they guessed you!` : `You were ${giftee.displayName}’s Santa.`}
+              <FestivalMark festival={v} size={32} />
+              {giftee.guessedMe ? `You were ${giftee.displayName}’s ${t.giver}, and they guessed you!` : `You were ${giftee.displayName}’s ${t.giver}.`}
             </p>
           )}
           {view.chain && (
@@ -537,9 +576,34 @@ export function SantaBoard({ view }: { view: Full }) {
                   </li>
                 ))}
               </ul>
+              {view.chain.scoreboard.length > 0 && (
+                <div className="space-y-2" data-testid="scoreboard">
+                  <h3 className="text-2xl">{glyph} Top of the table</h3>
+                  <ol className="rounded-2xl border border-border bg-card px-5">
+                    {view.chain.scoreboard.map((row, i) => (
+                      <li key={row.handle} className={`flex items-center gap-3 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
+                        <span className="w-5 text-sm font-semibold text-muted-foreground">{i + 1}</span>
+                        <span className="flex-1 text-sm font-medium">{row.displayName}{row.team ? <span className="santa-pill quiet ml-2">{row.team}</span> : null}</span>
+                        <span className="text-sm font-semibold">{row.points} pts</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-xs text-muted-foreground">1 point for joining, 1 for each {t.clue} sent, and 3 for finding your {t.giver}.</p>
+                </div>
+              )}
+              {view.chain.teams.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2" data-testid="team-totals">
+                  {view.chain.teams.map((team, i) => (
+                    <div key={team.name} className={`rounded-2xl border p-4 ${i === 0 ? "border-primary bg-[color-mix(in_oklch,var(--primary)_10%,var(--card))]" : "border-border bg-card"}`}>
+                      <p className="text-sm font-semibold">{i === 0 ? "🏆 " : ""}{team.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{team.points} points from {team.members} {team.members === 1 ? "person" : "people"}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p className="rounded-xl bg-[var(--tint-sage)] px-4 py-3 text-sm leading-6 text-[var(--on-sage)]">
                 {view.chain.correctGuessers.length === 0
-                  ? `${view.chain.guessesMade} guessed. No one found their Santa. Well hidden!`
+                  ? `${view.chain.guessesMade} guessed. No one found their ${t.giver}. Well hidden!`
                   : `Sharp guessers: ${view.chain.correctGuessers.map((c) => c.displayName).join(", ")}.`}
               </p>
             </section>
@@ -549,7 +613,7 @@ export function SantaBoard({ view }: { view: Full }) {
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
         <OpenInApp path={`/s/${view.code}`} />
-        <Link href="/santa" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">All Secret Santa events</Link>
+        <Link href="/santa" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">All gift exchanges</Link>
       </div>
 
       {confirm && (

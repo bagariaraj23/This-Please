@@ -7,23 +7,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
 import '../format.dart';
-import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
 import '../widgets/santa_logo.dart';
+import '../widgets/festival_widgets.dart';
 import '../widgets/santa_widgets.dart';
 import '../widgets/uphaar_components.dart';
+import '../festival/festival.dart';
 import 'santa_screen.dart' show santaStatusLabel;
 
-const _cluePrompts = [
-  'I laughed at your joke last week',
-  'We have shared a lift ride',
-  'I know your coffee order',
-  'Guess my favourite biscuit',
-  'I am not who you think I am',
-];
-
-/// One Secret Santa event, from joining through the draw to the reveal.
+/// One gift exchange, from joining through the draw to the reveal. The words, colours and twist come from the
+/// festival it was made for (Secret Santa, a Diwali Gift Swap, Holi Colour Swap, ...).
 class SantaEventScreen extends StatefulWidget {
   const SantaEventScreen({super.key, required this.code});
 
@@ -43,6 +37,25 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
   final _handle = TextEditingController();
   final _clue = TextEditingController();
   String? _guessHandle;
+
+  ExchangeVariant get _v => ExchangeVariant.fromJson(_data?['variant']);
+  FestivalCopy get _t => _v.copy;
+
+  static String _cap(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+  Widget _mark(double size) => _v.drawnMark
+      ? SantaLogo(size: size)
+      : SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: Text(
+              _v.emoji,
+              style: TextStyle(fontSize: size * 0.72, height: 1),
+            ),
+          ),
+        );
 
   String get _openedKey => 'santa_opened_${widget.code}';
   String get _confettiKey => 'santa_confetti_${widget.code}';
@@ -146,10 +159,17 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
   /// Opens the phone's share sheet (WhatsApp and friends). The link opens the app if it is
   /// installed and the website if it is not. Falls back to copying where sharing is not available.
   Future<void> _share(String title, String code) async {
-    final text = santaInviteMessage(title, code, AppConfig.webBaseUrl);
+    final text = santaInviteMessage(
+      title,
+      code,
+      AppConfig.webBaseUrl,
+      eventName: _t.event,
+      emoji: _v.emoji,
+      tab: _t.tab,
+    );
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, subject: 'Secret Santa: $title'),
+        ShareParams(text: text, subject: '${_t.event}: $title'),
       );
     } catch (_) {
       await _copy(text, 'Invite copied. Paste it in your group chat.');
@@ -164,14 +184,10 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    final christmas =
-        context.watch<ThemeProvider>().preset == UphaarBrandPreset.christmas;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          data == null
-              ? 'Secret Santa'
-              : data['title'] as String? ?? 'Secret Santa',
+          data == null ? 'Gift exchange' : data['title'] as String? ?? _t.event,
         ),
       ),
       body: Stack(
@@ -194,8 +210,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                 ],
               ),
             ),
-          if (christmas && !_loading)
-            const Positioned.fill(child: SnowOverlay(flakes: 18)),
+          if (!_loading) const Positioned.fill(child: FestivalFx()),
           if (_confetti)
             Positioned.fill(
               child: ConfettiBurst(
@@ -216,7 +231,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
     final canJoin = d['canJoin'] == true;
     return [
       const SizedBox(height: 8),
-      const Center(child: SantaLogo(size: 84)),
+      Center(child: _mark(84)),
       const SizedBox(height: 18),
       Text(
         'You are invited',
@@ -529,7 +544,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'Add a few wishes to your shelf. Once names are drawn, only your Santa will see them.',
+              'Add a few wishes to your shelf. Once names are drawn, only your ${_t.giver} will see them.',
               style: TextStyle(color: p.onSage, height: 1.45),
             ),
           ),
@@ -698,7 +713,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
       else if (!_opened)
         UphaarSurfaceCard(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
-          child: GiftBoxReveal(onOpened: _markOpened),
+          child: GiftBoxReveal(onOpened: _markOpened, title: _t.giftBoxTitle),
         )
       else
         _gifteeCard(d, giftee),
@@ -737,7 +752,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Reveal Day',
+            _t.reveal,
             style: TextStyle(
               color: p.onDeep,
               fontSize: 20,
@@ -761,7 +776,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                 : () async {
                     final ok = await _confirm(
                       'Reveal everyone?',
-                      'Every Santa is shown to the whole group. This cannot be undone.',
+                      'Every ${_t.giver} is shown to the whole group. This cannot be undone.',
                       'Reveal',
                     );
                     if (ok) await _act('reveal', {});
@@ -771,7 +786,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
               foregroundColor: p.deep,
             ),
             icon: const Icon(Icons.celebration_outlined),
-            label: const Text('Reveal all Santas'),
+            label: const Text('Reveal everyone'),
           ),
         ],
       ),
@@ -880,7 +895,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                   ((g['likes'] as String).isEmpty &&
                       (g['giftNote'] as String).isEmpty))
                 Text(
-                  '$name has not added anything yet. A clue might nudge them to.',
+                  '$name has not added anything yet. A ${_t.clue} might nudge them to.',
                   style: TextStyle(color: p.muted),
                 ),
               for (var i = 0; i < shelf.length; i++) ...[
@@ -959,7 +974,10 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Send a clue', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Send a ${_t.clue}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 4),
         Text(
           'Anonymous, signed with your codename. $left left.',
@@ -987,7 +1005,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final prompt in _cluePrompts)
+              for (final prompt in _t.prompts)
                 ActionChip(
                   label: Text(prompt),
                   onPressed: () => setState(() => _clue.text = prompt),
@@ -999,8 +1017,8 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
             controller: _clue,
             maxLength: 140,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Your clue',
+            decoration: InputDecoration(
+              labelText: 'Your ${_t.clue}',
               hintText: 'Something fun that does not give you away',
             ),
           ),
@@ -1013,11 +1031,11 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                     if (text.length < 2) return;
                     final ok = await _act('clues', {
                       'text': text,
-                    }, done: 'Clue sent. Sneaky!');
+                    }, done: 'Sent. Sneaky!');
                     if (ok) _clue.clear();
                   },
             icon: const Icon(Icons.send_rounded, size: 18),
-            label: const Text('Send clue'),
+            label: Text('Send ${_t.clue}'),
           ),
         ],
       ],
@@ -1031,7 +1049,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Clues from your Santa',
+          '${_cap(_t.clues)} from your ${_t.giver}',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 4),
@@ -1050,7 +1068,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Nothing yet. Your Santa is thinking…',
+                    'Nothing yet. Your ${_t.giver} is thinking…',
                     style: TextStyle(color: p.muted),
                   ),
                 ),
@@ -1097,10 +1115,13 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Guess your Santa', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Guess your ${_t.giver}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 4),
         Text(
-          'You get one guess. The answer is revealed on Reveal Day.',
+          'You get one guess. The answer is revealed on ${_t.reveal}.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 14),
@@ -1114,7 +1135,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'You guessed ${guess['displayName']}. We will see on Reveal Day!',
+                    'You guessed ${guess['displayName']}. We will see on ${_t.reveal}!',
                     style: TextStyle(color: p.onSage),
                   ),
                 ),
@@ -1228,13 +1249,13 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
           borderColor: Colors.transparent,
           child: Row(
             children: [
-              const SantaLogo(size: 36),
+              _mark(36),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   giftee['guessedMe'] == true
-                      ? 'You were ${giftee['displayName']}’s Santa, and they guessed you!'
-                      : 'You were ${giftee['displayName']}’s Santa.',
+                      ? 'You were ${giftee['displayName']}’s ${_t.giver}, and they guessed you!'
+                      : 'You were ${giftee['displayName']}’s ${_t.giver}.',
                   style: const TextStyle(height: 1.45),
                 ),
               ),
@@ -1290,7 +1311,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
             Expanded(
               child: Text(
                 correct.isEmpty
-                    ? '${chain?['guessesMade'] ?? 0} guessed. No one found their Santa. Well hidden!'
+                    ? '${chain?['guessesMade'] ?? 0} guessed. No one found their ${_t.giver}. Well hidden!'
                     : 'Sharp guessers: ${correct.map((c) => c['displayName']).join(', ')}.',
                 style: TextStyle(color: p.onSage, height: 1.45),
               ),
@@ -1316,7 +1337,7 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SantaLogo(size: 64),
+            const Text("🎁", style: TextStyle(fontSize: 56)),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),

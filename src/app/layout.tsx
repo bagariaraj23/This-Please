@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
 import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AccountGate } from "@/components/account-gate";
@@ -8,7 +7,11 @@ import { SessionKeepAlive } from "@/components/session-keepalive";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ToastProvider, Toaster } from "@/components/ui/toast";
-import { LOOK_COOKIE, MODE_SCRIPT, resolveLook } from "@/lib/look";
+import { festivalCss } from "@/lib/festival-css";
+import { getFestivalState } from "@/lib/festival-server";
+import { MODE_SCRIPT } from "@/lib/look";
+import { FestivalFx } from "@/components/festival-fx";
+import { DevFestivalParam } from "@/components/dev-festival-param";
 import { Suspense } from "react";
 
 const sans = Figtree({
@@ -36,11 +39,12 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const look = resolveLook((await cookies()).get(LOOK_COOKIE)?.value);
+  const state = await getFestivalState();
   return (
-    <html lang="en" data-look={look} className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en" data-look={state.look} className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+        {state.festival && <style dangerouslySetInnerHTML={{ __html: festivalCss(state.festival) }} />}
       </head>
       <body className="flex min-h-screen flex-col antialiased">
         <ToastProvider>
@@ -48,13 +52,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <NavProgress />
           </Suspense>
           <SessionKeepAlive />
-          <SiteHeader />
+          <SiteHeader state={state} />
           <div className="flex flex-1 flex-col">
             <AccountGate>{children}</AccountGate>
           </div>
-          <SiteFooter look={look} />
+          <SiteFooter state={state} />
           <Toaster />
-          <div className="snow" aria-hidden="true" />
+          <FestivalFx festival={state.festival} />
+          {state.devTools && <DevFestivalParam />}
         </ToastProvider>
       </body>
     </html>

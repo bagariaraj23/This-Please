@@ -14,3 +14,11 @@ export const santaLookupAllowed = cache(async (userId: string | null) => {
     ? rateLimit(`santa-view:${userId}`, 120, 60 * 1000)
     : rateLimit(`santa-preview:${address}`, 60, 60 * 1000);
 });
+
+/** The same limit for event-planner links, so an event code cannot be tried in bulk either. */
+export const plannerLookupAllowed = cache(async (userId: string | null) => {
+  const address = clientAddress(new Request("http://uphaar.local", { headers: await headers() })) ?? "unknown";
+  return userId
+    ? rateLimit(`planner-view:${userId}`, 120, 60 * 1000)
+    : rateLimit(`planner-preview:${address}`, 60, 60 * 1000);
+});

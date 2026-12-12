@@ -36,6 +36,8 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/s/"/>
                 <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/santa/"/>
+                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/e/"/>
+                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/events/"/>
             </intent-filter>
             <!-- The app's own address. The website's "Open in the Uphaar app" button uses it. -->
             <intent-filter>

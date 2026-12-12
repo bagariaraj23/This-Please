@@ -1,0 +1,1098 @@
+{
+  "version": 1,
+  "planner": {
+    "emoji": "🎉",
+    "tab": "Events",
+    "name": "Event Planner",
+    "hubTitle": "Plan any event, together",
+    "hubSubtitle": "Birthdays, weddings, office parties, meetups and tech events. Share one link, collect RSVPs, and keep the plan in one place.",
+    "start": "Plan an event",
+    "join": "Open a link",
+    "kinds": [
+      {
+        "id": "BIRTHDAY",
+        "label": "Birthday",
+        "emoji": "🎂",
+        "tagline": "Cake first, speeches never.",
+        "hero": {
+          "bg": "#5B2A86",
+          "fg": "#FFF6FF",
+          "accent": "#FFD166"
+        }
+      },
+      {
+        "id": "WEDDING",
+        "label": "Wedding",
+        "emoji": "💍",
+        "tagline": "One yes, three hundred guests.",
+        "hero": {
+          "bg": "#5C1F2E",
+          "fg": "#FFF4EC",
+          "accent": "#F2C57C"
+        }
+      },
+      {
+        "id": "ANNIVERSARY",
+        "label": "Anniversary",
+        "emoji": "💞",
+        "tagline": "Still choosing each other.",
+        "hero": {
+          "bg": "#7A1F46",
+          "fg": "#FFF0F5",
+          "accent": "#F6B2CC"
+        }
+      },
+      {
+        "id": "CORPORATE",
+        "label": "Office party",
+        "emoji": "🏢",
+        "tagline": "Mandatory fun, optional dancing.",
+        "hero": {
+          "bg": "#1F3A5F",
+          "fg": "#F2F7FF",
+          "accent": "#7FC4FF"
+        }
+      },
+      {
+        "id": "MEETUP",
+        "label": "Cultural meetup",
+        "emoji": "🎭",
+        "tagline": "Bring a story and a snack.",
+        "hero": {
+          "bg": "#7A3B0E",
+          "fg": "#FFF5E8",
+          "accent": "#FFC15E"
+        }
+      },
+      {
+        "id": "TECH_EVENT",
+        "label": "Tech event",
+        "emoji": "💻",
+        "tagline": "Demo gods, be kind.",
+        "hero": {
+          "bg": "#0F2A2E",
+          "fg": "#E9FFFB",
+          "accent": "#4FE3C1"
+        }
+      },
+      {
+        "id": "FAMILY",
+        "label": "Family get-together",
+        "emoji": "👨‍👩‍👧",
+        "tagline": "Everyone talks, nobody listens.",
+        "hero": {
+          "bg": "#2F4A1F",
+          "fg": "#F5FFEA",
+          "accent": "#B8E986"
+        }
+      },
+      {
+        "id": "OTHER",
+        "label": "Something else",
+        "emoji": "🎉",
+        "tagline": "Any reason is a good reason.",
+        "hero": {
+          "bg": "#3A2F6B",
+          "fg": "#F5F2FF",
+          "accent": "#FFB86B"
+        }
+      }
+    ],
+    "tapCaptions": [
+      "RSVP: yes, but I am bringing three friends.",
+      "The playlist will be argued about.",
+      "Agenda: eat, talk, eat again.",
+      "Plan A: perfect. Plan B: snacks."
+    ]
+  },
+  "festivals": [
+    {
+      "id": "christmas",
+      "name": "Christmas",
+      "emoji": "🎅",
+      "calendar": {
+        "rule": "fixed",
+        "month": 12,
+        "day": 25,
+        "before": 24,
+        "after": 1
+      },
+      "mark": "painter:santa",
+      "effects": [
+        "snow"
+      ],
+      "mechanics": {
+        "intent": true,
+        "teams": false
+      },
+      "particles": [
+        "❄️",
+        "🎁",
+        "⭐"
+      ],
+      "copy": {
+        "event": "Secret Santa",
+        "tab": "Santa",
+        "hubTitle": "Draw names. Keep it secret.",
+        "hubSubtitle": "Everyone gets one person to gift. Only you know who, and only your Santa sees your wishlist.",
+        "start": "Start an event",
+        "join": "Join with a code",
+        "giver": "Santa",
+        "recipient": "giftee",
+        "clue": "clue",
+        "clues": "clues",
+        "reveal": "Reveal Day",
+        "giftBoxTitle": "Your giftee is waiting",
+        "intentLabel": "A note for your Santa",
+        "intentHint": "Hints, sizes, or a wish. Only your Santa sees it.",
+        "intentPlaceholder": "I would love a good book.",
+        "steps": [
+          "Joined",
+          "Added a note",
+          "Sent a clue",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Ho ho ho!",
+          "Santa is checking the list twice…",
+          "Jingle all the way!",
+          "Naughty or nice? Both is fine."
+        ],
+        "prompts": [
+          "I laughed at your joke last week",
+          "We have shared a lift ride",
+          "I know your coffee order",
+          "Guess my favourite biscuit",
+          "I am not who you think I am"
+        ],
+        "adjectives": [
+          "Jolly",
+          "Merry",
+          "Cozy",
+          "Sparkly",
+          "Frosty",
+          "Cheery",
+          "Snowy",
+          "Giggly",
+          "Twinkly",
+          "Toasty",
+          "Plucky",
+          "Dapper"
+        ],
+        "nouns": [
+          "Reindeer",
+          "Penguin",
+          "Elf",
+          "Snowman",
+          "Polar Bear",
+          "Gingerbread",
+          "Owl",
+          "Puffin",
+          "Robin",
+          "Yeti"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FBF6F0",
+          "card": "FFFCF8",
+          "surfaceTint": "F4E8DD",
+          "border": "E6D6C9",
+          "primary": "B3202A",
+          "onPrimary": "FFF8F2",
+          "primarySoft": "FBE0DD",
+          "ink": "1F2A24",
+          "muted": "5B6A62",
+          "deep": "0F4D36",
+          "onDeep": "FFF8F0",
+          "deepAccent": "F2C75C",
+          "sage": "DDEEE2",
+          "onSage": "1D3A2A"
+        },
+        "dark": {
+          "scaffold": "0E1A14",
+          "card": "15251C",
+          "surfaceTint": "1D3226",
+          "border": "2C4637",
+          "primary": "F27A80",
+          "onPrimary": "3A0A0E",
+          "primarySoft": "3A1E22",
+          "ink": "F5EFE6",
+          "muted": "A8B8AE",
+          "deep": "14573D",
+          "onDeep": "FFF8F0",
+          "deepAccent": "F2C75C",
+          "sage": "1D3A2A",
+          "onSage": "CFE8D8"
+        }
+      }
+    },
+    {
+      "id": "newyear",
+      "name": "New Year",
+      "emoji": "🎆",
+      "calendar": {
+        "rule": "fixed",
+        "month": 1,
+        "day": 1,
+        "before": 5,
+        "after": 3
+      },
+      "mark": "emoji:🎆",
+      "effects": [
+        "fireworks"
+      ],
+      "mechanics": {
+        "intent": true,
+        "countdown": true
+      },
+      "particles": [
+        "🎆",
+        "🥂",
+        "✨",
+        "🎉"
+      ],
+      "copy": {
+        "event": "Resolution Buddy",
+        "tab": "New Year",
+        "hubTitle": "Start the year with a buddy",
+        "hubSubtitle": "Draw a buddy to cheer on, share your resolution, and count down to midnight together.",
+        "start": "Start a buddy draw",
+        "join": "Join with a code",
+        "giver": "Resolution Buddy",
+        "recipient": "friend to cheer on",
+        "clue": "cheer",
+        "clues": "cheers",
+        "reveal": "New Year's Day",
+        "giftBoxTitle": "Your buddy is waiting",
+        "intentLabel": "Your resolution",
+        "intentHint": "One thing you will try this year. Only your Resolution Buddy sees it.",
+        "intentPlaceholder": "Walk 8,000 steps. Most days.",
+        "steps": [
+          "Joined",
+          "Set a resolution",
+          "Sent a cheer",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "New year, same snacks.",
+          "Resolution: start tomorrow.",
+          "3… 2… 1… Cheers!",
+          "Gym membership: bought. Attendance: pending."
+        ],
+        "prompts": [
+          "You will absolutely nail this resolution",
+          "I believe in you, and in snacks",
+          "Day 1 of 365. Let us go",
+          "I will check in on you in February",
+          "Not telling who I am. Happy New Year!"
+        ],
+        "adjectives": [
+          "Sparkly",
+          "Midnight",
+          "Golden",
+          "Bubbly",
+          "Dazzling",
+          "Lucky",
+          "Fresh",
+          "Bright",
+          "Cheery",
+          "Festive",
+          "Bold",
+          "Hopeful"
+        ],
+        "nouns": [
+          "Firework",
+          "Cork",
+          "Confetti",
+          "Sparkler",
+          "Countdown",
+          "Champagne",
+          "Spark",
+          "Resolution",
+          "Starlight",
+          "Midnight"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "F6F7FB",
+          "card": "FFFFFF",
+          "surfaceTint": "E4E8F4",
+          "border": "CDD3E6",
+          "primary": "3B3FBF",
+          "onPrimary": "FFFFFF",
+          "primarySoft": "E0E2FA",
+          "ink": "141830",
+          "muted": "55597A",
+          "deep": "12163D",
+          "onDeep": "F4F5FF",
+          "deepAccent": "F6C945",
+          "sage": "E0F2EA",
+          "onSage": "11402F"
+        },
+        "dark": {
+          "scaffold": "0B0E1F",
+          "card": "131735",
+          "surfaceTint": "1C2147",
+          "border": "2E3466",
+          "primary": "8E94FF",
+          "onPrimary": "0B0E3A",
+          "primarySoft": "242A63",
+          "ink": "EEF0FF",
+          "muted": "A5A9CC",
+          "deep": "232A73",
+          "onDeep": "F4F5FF",
+          "deepAccent": "F6C945",
+          "sage": "143B2D",
+          "onSage": "CDEFE0"
+        }
+      }
+    },
+    {
+      "id": "valentines",
+      "name": "Valentine's Day",
+      "emoji": "💌",
+      "calendar": {
+        "rule": "fixed",
+        "month": 2,
+        "day": 14,
+        "before": 13,
+        "after": 1
+      },
+      "mark": "emoji:💌",
+      "effects": [
+        "hearts"
+      ],
+      "mechanics": {
+        "intent": true
+      },
+      "particles": [
+        "❤️",
+        "💌",
+        "🌹",
+        "💖"
+      ],
+      "copy": {
+        "event": "Secret Admirer",
+        "tab": "Cupid",
+        "hubTitle": "Be someone’s secret admirer",
+        "hubSubtitle": "Draw a name, send anonymous sweet notes, and guess who is sending you hearts. Friends, family, colleagues, everyone.",
+        "start": "Start a Secret Admirer",
+        "join": "Join with a code",
+        "giver": "Secret Admirer",
+        "recipient": "valentine",
+        "clue": "love note",
+        "clues": "love notes",
+        "reveal": "Valentine's Day",
+        "giftBoxTitle": "Your valentine is waiting",
+        "intentLabel": "Your perfect little gift",
+        "intentHint": "Chocolates or a book? Tell your admirer. Only they see it.",
+        "intentPlaceholder": "Dark chocolate, and a plant.",
+        "steps": [
+          "Joined",
+          "Shared a hint",
+          "Sent a love note",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Roses are red, deadlines are blue…",
+          "Cupid is on a coffee break.",
+          "Heart meter: 100%",
+          "Single, taken, or just here for the chocolates?"
+        ],
+        "prompts": [
+          "You always make the room brighter",
+          "I like the way you laugh",
+          "Your playlists are elite",
+          "You had me at free snacks",
+          "Not telling who I am. Yet."
+        ],
+        "adjectives": [
+          "Sweet",
+          "Blushing",
+          "Rosy",
+          "Charming",
+          "Sparkly",
+          "Dreamy",
+          "Cuddly",
+          "Lovely",
+          "Fluttery",
+          "Cozy",
+          "Bashful",
+          "Mushy"
+        ],
+        "nouns": [
+          "Cupid",
+          "Rose",
+          "Chocolate",
+          "Love Letter",
+          "Heart",
+          "Bouquet",
+          "Teddy",
+          "Valentine",
+          "Cherub",
+          "Bonbon"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FFF5F7",
+          "card": "FFFCFD",
+          "surfaceTint": "FBE3E9",
+          "border": "F0C9D3",
+          "primary": "B0123F",
+          "onPrimary": "FFF5F8",
+          "primarySoft": "FADCE5",
+          "ink": "2B1520",
+          "muted": "6E5560",
+          "deep": "5C0F2E",
+          "onDeep": "FFEFF3",
+          "deepAccent": "F7B3C6",
+          "sage": "FBE9D6",
+          "onSage": "4A2A12"
+        },
+        "dark": {
+          "scaffold": "1A0F14",
+          "card": "25161D",
+          "surfaceTint": "32202A",
+          "border": "4A2F3B",
+          "primary": "F27C9C",
+          "onPrimary": "3D0618",
+          "primarySoft": "4A1F2E",
+          "ink": "FBEAF0",
+          "muted": "BFA3AF",
+          "deep": "7A1B43",
+          "onDeep": "FFEFF3",
+          "deepAccent": "F7B3C6",
+          "sage": "3A2415",
+          "onSage": "F6DDC4"
+        }
+      }
+    },
+    {
+      "id": "holi",
+      "name": "Holi",
+      "emoji": "🎨",
+      "calendar": {
+        "rule": "dates",
+        "dates": [
+          "2026-03-04",
+          "2027-03-22",
+          "2028-03-11"
+        ],
+        "before": 10,
+        "after": 1
+      },
+      "mark": "emoji:🎨",
+      "effects": [
+        "colours"
+      ],
+      "mechanics": {
+        "intent": true,
+        "teams": true
+      },
+      "particles": [
+        "🎨",
+        "💦",
+        "🌈",
+        "✨"
+      ],
+      "copy": {
+        "event": "Holi Colour Swap",
+        "tab": "Holi",
+        "hubTitle": "Splash some colour on a friend",
+        "hubSubtitle": "Draw names, join a colour team, and send a surprise. Teams earn points for every splash and correct guess.",
+        "start": "Start a colour swap",
+        "join": "Join with a code",
+        "giver": "Colour Buddy",
+        "recipient": "colour friend",
+        "clue": "splash",
+        "clues": "splashes",
+        "reveal": "Rang Day",
+        "giftBoxTitle": "Your colour friend is waiting",
+        "intentLabel": "Your favourite colour and treat",
+        "intentHint": "A colour you love and a snack you want (gujiya, thandai). Only your Colour Buddy sees it.",
+        "intentPlaceholder": "Pink, and a lot of gujiya.",
+        "steps": [
+          "Joined",
+          "Picked a colour",
+          "Sent a splash",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Bura na mano, Holi hai!",
+          "Splash! You now look like a unicorn.",
+          "Gujiya count: +1",
+          "Your white shirt was a brave choice."
+        ],
+        "prompts": [
+          "I have a pichkari with your name on it",
+          "Wear white. I dare you",
+          "I will bring the gujiya, you bring the thandai",
+          "I know who got the most colour last year",
+          "Not telling who I am. Splash!"
+        ],
+        "adjectives": [
+          "Rangeela",
+          "Splashy",
+          "Colourful",
+          "Bubbly",
+          "Messy",
+          "Vibrant",
+          "Cheery",
+          "Fizzy",
+          "Zesty",
+          "Playful",
+          "Peppy",
+          "Gulaal"
+        ],
+        "nouns": [
+          "Pichkari",
+          "Gulaal",
+          "Gujiya",
+          "Thandai",
+          "Water Balloon",
+          "Rang",
+          "Dhol",
+          "Unicorn",
+          "Rainbow",
+          "Splash"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FFF7FB",
+          "card": "FFFFFF",
+          "surfaceTint": "FBE4F0",
+          "border": "F0CBE0",
+          "primary": "C2185B",
+          "onPrimary": "FFFFFF",
+          "primarySoft": "FCE0EC",
+          "ink": "2A1A2E",
+          "muted": "6B5470",
+          "deep": "4B1D7A",
+          "onDeep": "FFF6FF",
+          "deepAccent": "FFD23F",
+          "sage": "D9F3EC",
+          "onSage": "0F4B3F"
+        },
+        "dark": {
+          "scaffold": "150F1C",
+          "card": "1F1729",
+          "surfaceTint": "2B2038",
+          "border": "3F2F55",
+          "primary": "F06BA5",
+          "onPrimary": "33001A",
+          "primarySoft": "4A1F38",
+          "ink": "F8EEFA",
+          "muted": "BBA6C2",
+          "deep": "5B2A94",
+          "onDeep": "FFF6FF",
+          "deepAccent": "FFD23F",
+          "sage": "143D35",
+          "onSage": "CBF3E5"
+        }
+      },
+      "teams": [
+        "Gulaal Red",
+        "Neel Blue",
+        "Haldi Yellow",
+        "Hara Green"
+      ]
+    },
+    {
+      "id": "rakshabandhan",
+      "name": "Raksha Bandhan",
+      "emoji": "🎀",
+      "calendar": {
+        "rule": "dates",
+        "dates": [
+          "2026-08-28",
+          "2027-08-17",
+          "2028-08-05"
+        ],
+        "before": 10,
+        "after": 1
+      },
+      "mark": "emoji:🎀",
+      "effects": [
+        "petals"
+      ],
+      "mechanics": {
+        "intent": true
+      },
+      "particles": [
+        "🎀",
+        "✨",
+        "🍬",
+        "💛"
+      ],
+      "copy": {
+        "event": "Rakhi Match",
+        "tab": "Rakhi",
+        "hubTitle": "Tie a bond, send a surprise",
+        "hubSubtitle": "Draw your rakhi sibling, send them messages and a surprise, and keep the guessing going until Rakhi Day.",
+        "start": "Start a Rakhi Match",
+        "join": "Join with a code",
+        "giver": "Rakhi Buddy",
+        "recipient": "rakhi sibling",
+        "clue": "message",
+        "clues": "messages",
+        "reveal": "Rakhi Day",
+        "giftBoxTitle": "Your rakhi sibling is waiting",
+        "intentLabel": "Your wish from a sibling",
+        "intentHint": "What would make you smile? A gift idea, a treat, a favourite thing. Only your Rakhi Buddy sees it.",
+        "intentPlaceholder": "Anything with chocolate.",
+        "steps": [
+          "Joined",
+          "Shared a wish",
+          "Sent a message",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Bhai, budget kitna hai?",
+          "Rakhi tied. Gift due. No refunds.",
+          "Sibling fights: paused until Rakhi Day.",
+          "A thread of love, with a side of sweets."
+        ],
+        "prompts": [
+          "Remember when we fought over the TV remote?",
+          "I promise to share my chocolates (some)",
+          "You are the best sibling, mostly",
+          "Your gift will be worth the wait",
+          "Not telling who I am. Happy Rakhi!"
+        ],
+        "adjectives": [
+          "Sweet",
+          "Caring",
+          "Cheery",
+          "Bright",
+          "Golden",
+          "Sparkly",
+          "Jolly",
+          "Lucky",
+          "Gentle",
+          "Merry",
+          "Plucky",
+          "Warm"
+        ],
+        "nouns": [
+          "Rakhi",
+          "Thread",
+          "Laddoo",
+          "Tilak",
+          "Kaju Katli",
+          "Thali",
+          "Bond",
+          "Diya",
+          "Mithai",
+          "Blessing"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FFF6EF",
+          "card": "FFFCF8",
+          "surfaceTint": "F9E5D6",
+          "border": "EDCFBA",
+          "primary": "B71C1C",
+          "onPrimary": "FFF5F0",
+          "primarySoft": "FBDCD6",
+          "ink": "2B1B1B",
+          "muted": "6B5550",
+          "deep": "7A1F2B",
+          "onDeep": "FFF1E3",
+          "deepAccent": "F2B544",
+          "sage": "E5EFD9",
+          "onSage": "2B3D1A"
+        },
+        "dark": {
+          "scaffold": "1C1212",
+          "card": "281A1A",
+          "surfaceTint": "352222",
+          "border": "4D3232",
+          "primary": "F4837A",
+          "onPrimary": "3A0A07",
+          "primarySoft": "4A2220",
+          "ink": "FBEEE6",
+          "muted": "BFA79F",
+          "deep": "8A2433",
+          "onDeep": "FFF1E3",
+          "deepAccent": "F2B544",
+          "sage": "2A3520",
+          "onSage": "DDEBCB"
+        }
+      }
+    },
+    {
+      "id": "friendshipday",
+      "name": "Friendship Day",
+      "emoji": "🤝",
+      "calendar": {
+        "rule": "nth-weekday",
+        "month": 8,
+        "weekday": 0,
+        "nth": 1,
+        "before": 5,
+        "after": 1
+      },
+      "mark": "emoji:🤝",
+      "effects": [
+        "confetti"
+      ],
+      "mechanics": {
+        "intent": true
+      },
+      "particles": [
+        "🤝",
+        "💛",
+        "🌈",
+        "⭐"
+      ],
+      "copy": {
+        "event": "Friendship Band Swap",
+        "tab": "Friends",
+        "hubTitle": "Tie a band on a friend",
+        "hubSubtitle": "Draw a friend, send compliments and clues, and guess who is cheering for you.",
+        "start": "Start a band swap",
+        "join": "Join with a code",
+        "giver": "Band Buddy",
+        "recipient": "friend",
+        "clue": "compliment",
+        "clues": "compliments",
+        "reveal": "Friendship Day",
+        "giftBoxTitle": "Your friend is waiting",
+        "intentLabel": "What makes a good friend gift?",
+        "intentHint": "A hint for your Band Buddy. Only they see it.",
+        "intentPlaceholder": "Anything with snacks.",
+        "steps": [
+          "Joined",
+          "Shared a hint",
+          "Sent a compliment",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Besties forever (or until the bill arrives)",
+          "High five!",
+          "Friend request accepted.",
+          "You had me at “snacks”."
+        ],
+        "prompts": [
+          "You are the friend who always replies",
+          "Remember that one trip? Legendary",
+          "You make Mondays better",
+          "I would share my fries with you",
+          "Not telling who I am. Yet."
+        ],
+        "adjectives": [
+          "Loyal",
+          "Jolly",
+          "Funny",
+          "Cheery",
+          "Sunny",
+          "Bubbly",
+          "Lucky",
+          "Cozy",
+          "Bright",
+          "Plucky",
+          "Merry",
+          "Chill"
+        ],
+        "nouns": [
+          "Bestie",
+          "Band",
+          "Sidekick",
+          "Buddy",
+          "Squad",
+          "Pal",
+          "Compass",
+          "Rainbow",
+          "Snack",
+          "Star"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "F4FAFF",
+          "card": "FFFFFF",
+          "surfaceTint": "DCEEFB",
+          "border": "C4DDF0",
+          "primary": "0B6FB8",
+          "onPrimary": "FFFFFF",
+          "primarySoft": "D7ECFB",
+          "ink": "14243A",
+          "muted": "53657A",
+          "deep": "0E3A66",
+          "onDeep": "F2F9FF",
+          "deepAccent": "FFC93C",
+          "sage": "DDF5E4",
+          "onSage": "12432A"
+        },
+        "dark": {
+          "scaffold": "0D1722",
+          "card": "142130",
+          "surfaceTint": "1D2E42",
+          "border": "2C4663",
+          "primary": "6CB8F2",
+          "onPrimary": "04223D",
+          "primarySoft": "1C3A5A",
+          "ink": "EAF4FD",
+          "muted": "A4B8CC",
+          "deep": "1B4F86",
+          "onDeep": "F2F9FF",
+          "deepAccent": "FFC93C",
+          "sage": "163A27",
+          "onSage": "CDEFD8"
+        }
+      }
+    },
+    {
+      "id": "thanksgiving",
+      "name": "Thanksgiving",
+      "emoji": "🦃",
+      "calendar": {
+        "rule": "nth-weekday",
+        "month": 11,
+        "weekday": 4,
+        "nth": 4,
+        "before": 14,
+        "after": 2
+      },
+      "mark": "emoji:🦃",
+      "effects": [
+        "leaves"
+      ],
+      "mechanics": {
+        "intent": true
+      },
+      "particles": [
+        "🦃",
+        "🍂",
+        "🥧",
+        "🍁"
+      ],
+      "copy": {
+        "event": "Gratitude Swap",
+        "tab": "Thanks",
+        "hubTitle": "Share a little gratitude",
+        "hubSubtitle": "Draw a name, send anonymous thank-yous, and give a small gift to someone who made your year better.",
+        "start": "Start a gratitude swap",
+        "join": "Join with a code",
+        "giver": "Gratitude Buddy",
+        "recipient": "friend",
+        "clue": "thank-you note",
+        "clues": "thank-you notes",
+        "reveal": "Thanksgiving",
+        "giftBoxTitle": "Your friend is waiting",
+        "intentLabel": "A treat you would love",
+        "intentHint": "A hint for your Gratitude Buddy. Only they see it.",
+        "intentPlaceholder": "A warm blanket and pie.",
+        "steps": [
+          "Joined",
+          "Shared a hint",
+          "Sent a note",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "I am thankful for second helpings.",
+          "Gobble gobble!",
+          "Pie chart: 100% pie.",
+          "Turkey status: thawed (hopefully)."
+        ],
+        "prompts": [
+          "Thank you for always showing up",
+          "You made this year better",
+          "I am grateful for your terrible puns",
+          "Thank you for the coffee runs",
+          "Not telling who I am. Thankful!"
+        ],
+        "adjectives": [
+          "Thankful",
+          "Cozy",
+          "Warm",
+          "Golden",
+          "Plump",
+          "Jolly",
+          "Cheery",
+          "Toasty",
+          "Merry",
+          "Bountiful",
+          "Gentle",
+          "Autumn"
+        ],
+        "nouns": [
+          "Turkey",
+          "Pumpkin",
+          "Pie",
+          "Acorn",
+          "Maple Leaf",
+          "Harvest",
+          "Cranberry",
+          "Cornucopia",
+          "Gravy",
+          "Stuffing"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FBF5EC",
+          "card": "FFFBF4",
+          "surfaceTint": "F2E4CF",
+          "border": "E4D0B3",
+          "primary": "A8470C",
+          "onPrimary": "FFF7EC",
+          "primarySoft": "F6DFC4",
+          "ink": "2D2117",
+          "muted": "6A5A48",
+          "deep": "4A3417",
+          "onDeep": "FFF3E0",
+          "deepAccent": "E9A23B",
+          "sage": "E3EBCB",
+          "onSage": "2F3B14"
+        },
+        "dark": {
+          "scaffold": "1A140E",
+          "card": "241C14",
+          "surfaceTint": "30261B",
+          "border": "47392A",
+          "primary": "E8934F",
+          "onPrimary": "2F1300",
+          "primarySoft": "4A2F1A",
+          "ink": "F8EDDC",
+          "muted": "B8A892",
+          "deep": "4D3618",
+          "onDeep": "FFF3E0",
+          "deepAccent": "E9A23B",
+          "sage": "2D3318",
+          "onSage": "DDE6C2"
+        }
+      }
+    },
+    {
+      "id": "diwali",
+      "name": "Diwali",
+      "emoji": "🪔",
+      "calendar": {
+        "rule": "dates",
+        "dates": [
+          "2026-11-08",
+          "2027-10-29",
+          "2028-10-17"
+        ],
+        "before": 12,
+        "after": 2
+      },
+      "mark": "emoji:🪔",
+      "effects": [
+        "sparkle"
+      ],
+      "mechanics": {
+        "intent": true,
+        "diyas": true
+      },
+      "particles": [
+        "🪔",
+        "✨",
+        "🎇",
+        "🎆"
+      ],
+      "copy": {
+        "event": "Diwali Gift Swap",
+        "tab": "Diwali",
+        "hubTitle": "Light up someone’s Diwali",
+        "hubSubtitle": "Draw a name, send a surprise, and light a diya for every step you complete.",
+        "start": "Start a swap",
+        "join": "Join with a code",
+        "giver": "Diya Friend",
+        "recipient": "Diwali friend",
+        "clue": "blessing",
+        "clues": "blessings",
+        "reveal": "Diwali Night",
+        "giftBoxTitle": "Your Diwali friend is waiting",
+        "intentLabel": "Your Diwali wish",
+        "intentHint": "Sweets you love, or a wish for the year. Only your Diya Friend sees it.",
+        "intentPlaceholder": "Kaju katli, and a quiet evening.",
+        "steps": [
+          "Joined",
+          "Shared a wish",
+          "Sent a blessing",
+          "Made a guess"
+        ],
+        "tapCaptions": [
+          "Shubh Deepavali!",
+          "Mithai count: +1",
+          "Careful, that diya is hot!",
+          "Cleaning day is over. Party time."
+        ],
+        "prompts": [
+          "May your year be as bright as these diyas",
+          "I will bring the mithai, you bring the rangoli",
+          "Wishing you laddoos and zero cracker burns",
+          "I know who ate the last kaju katli",
+          "Not telling who I am. Happy Diwali!"
+        ],
+        "adjectives": [
+          "Sparkly",
+          "Golden",
+          "Glowing",
+          "Festive",
+          "Radiant",
+          "Merry",
+          "Sweet",
+          "Bright",
+          "Jolly",
+          "Shiny",
+          "Lucky",
+          "Dazzling"
+        ],
+        "nouns": [
+          "Diya",
+          "Laddoo",
+          "Rangoli",
+          "Sparkler",
+          "Lantern",
+          "Jalebi",
+          "Kaju Katli",
+          "Anar",
+          "Phuljhadi",
+          "Mithai"
+        ]
+      },
+      "palette": {
+        "light": {
+          "scaffold": "FFF8EC",
+          "card": "FFFDF7",
+          "surfaceTint": "F8E8CC",
+          "border": "EBD5B0",
+          "primary": "B5380A",
+          "onPrimary": "FFF6E8",
+          "primarySoft": "FCE3C8",
+          "ink": "2B1A12",
+          "muted": "6A5546",
+          "deep": "4A1530",
+          "onDeep": "FFF3DC",
+          "deepAccent": "F5B83D",
+          "sage": "E8F0D0",
+          "onSage": "2D3A10"
+        },
+        "dark": {
+          "scaffold": "1A120C",
+          "card": "261A12",
+          "surfaceTint": "33241A",
+          "border": "4A3626",
+          "primary": "F29A52",
+          "onPrimary": "2B1100",
+          "primarySoft": "4A2A18",
+          "ink": "FBEFDD",
+          "muted": "B9A793",
+          "deep": "5A1F3C",
+          "onDeep": "FFF3DC",
+          "deepAccent": "F5B83D",
+          "sage": "2D3318",
+          "onSage": "E3EBC2"
+        }
+      }
+    }
+  ]
+}

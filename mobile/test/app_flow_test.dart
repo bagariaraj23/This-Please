@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uphaar/festival/festival.dart';
+import 'package:uphaar/providers/festival_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -224,6 +226,9 @@ void main() {
           Provider.value(value: api),
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider.value(value: theme),
+          ChangeNotifierProvider.value(
+            value: FestivalProvider(FestivalRegistry.empty(), devTools: false),
+          ),
         ],
         child: Consumer<ThemeProvider>(
           builder: (context, tp, _) => MaterialApp(
