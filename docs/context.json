@@ -1,0 +1,1031 @@
+{
+    "project": {
+        "name": "Uphaar",
+        "tagline": "Gifting, sorted",
+        "repository": "https://github.com/bagariaraj23/Uphaar",
+        "liveUrl": "https://uphaar.apps.grok.bot",
+        "workspacePath": "/workspace",
+        "generatedAt": "2026-12-12",
+        "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media. Secret Santa (random draw, anonymous clues, guess-your-Santa, Reveal Day), a Christmas look, dark mode, and WhatsApp-shareable join links that open the app or the website were added in PR #26.",
+        "lastPRReviewed": "PR #25 merged to main on 2026-12-12 (mobile UX polish: cache-first launch, light/dark, roomier forms, logout in the profile top bar). PR #26 (open, branch feat/secret-santa) adds Secret Santa end to end on API, Flutter app and website, deep links, Christmas Cheer theme, and the website dark mode. Earlier production merges: #22 empty home/nav feedback/Apple+Amazon unfurl, Neon (#13), Upstash (#14), Cloudinary (#17), address hardening and mobile distribution (#19), origin allow (#20), Redis fallback (#21), Google sign-in (#11), profile/shelf/product-link stack (#2-#6).",
+        "recentProductionPRs": [
+            "https://github.com/bagariaraj23/Uphaar/pull/26",
+            "https://github.com/bagariaraj23/Uphaar/pull/25",
+            "https://github.com/bagariaraj23/Uphaar/pull/22",
+            "https://github.com/bagariaraj23/Uphaar/pull/21",
+            "https://github.com/bagariaraj23/Uphaar/pull/20",
+            "https://github.com/bagariaraj23/Uphaar/pull/19",
+            "https://github.com/bagariaraj23/Uphaar/pull/17",
+            "https://github.com/bagariaraj23/Uphaar/pull/16",
+            "https://github.com/bagariaraj23/Uphaar/pull/14",
+            "https://github.com/bagariaraj23/Uphaar/pull/13",
+            "https://github.com/bagariaraj23/Uphaar/pull/11",
+            "https://github.com/bagariaraj23/Uphaar/pull/10",
+            "https://github.com/bagariaraj23/Uphaar/pull/9",
+            "https://github.com/bagariaraj23/Uphaar/pull/6",
+            "https://github.com/bagariaraj23/Uphaar/pull/5",
+            "https://github.com/bagariaraj23/Uphaar/pull/4",
+            "https://github.com/bagariaraj23/Uphaar/pull/3",
+            "https://github.com/bagariaraj23/Uphaar/pull/2",
+            "https://github.com/bagariaraj23/Uphaar/pull/1"
+        ]
+    },
+    "highLevelArchitecture": {
+        "backend": {
+            "framework": "Next.js 15.5 App Router",
+            "language": "TypeScript",
+            "ui": "React 19, Tailwind CSS 4, Base UI / shadcn-style primitives. Theme tokens are CSS variables with four combinations: Classic and Christmas, each light and dark (class .dark on <html>, data-look attribute, cookie uphaar_look and localStorage uphaar_mode, inline script prevents a flash). Christmas is the default in December.",
+            "apiStyle": "REST via App Router route handlers under /api",
+            "orm": "Prisma 5",
+            "database": "PostgreSQL (local Docker or Neon). Runtime prefers UPHAAR_DATABASE_URL over platform DATABASE_URL",
+            "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
+            "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
+            "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Delivery is always through Uphaar routes with short-lived signed URLs or raw bytes after a visibility check",
+            "payments": "Razorpay orders + Checkout + webhook signature. Chip-ins stay pending until verified",
+            "realtime": "None. No WebSocket server",
+            "monitoring": "GET /api/health reports database, store (neon|platform), payments, cache, media"
+        },
+        "mobile": {
+            "framework": "Flutter",
+            "packageId": "app.uphaar.uphaar",
+            "stateManagement": "Provider / ChangeNotifier (AuthProvider)",
+            "navigation": "GoRouter. AppShell bottom bar has 5 tabs: Lists, Create, Santa (raised, exactly centred), People, You. Event, create and list screens sit outside the shell. Shared links /s/:code redirect to /santa/:code; signed-out visitors go to /login?next=... and return to the link after sign-in (only /o/, /s/, /santa/ paths are accepted as next).",
+            "network": "Dio with access Bearer, single-flight refresh on 401, secure storage on phones and shared_preferences on web",
+            "googleSignIn": "google_sign_in with serverClientId = GOOGLE_CLIENT_ID (web client). Sends only idToken to POST /api/auth/google",
+            "distribution": "Android APK to Firebase App Distribution (project uphaar-3f85b) through .github/workflows/mobile-distribute.yml or mobile/scripts/distribute_android.sh; iOS to TestFlight when Apple secrets exist",
+            "androidReleaseSigning": {
+                "gradleEnv": [
+                    "ANDROID_KEYSTORE_PATH",
+                    "ANDROID_KEYSTORE_PASSWORD",
+                    "ANDROID_KEY_ALIAS",
+                    "ANDROID_KEY_PASSWORD"
+                ],
+                "knownLocalKeystorePath": "~/uphaar-upload.jks",
+                "knownKeyAlias": "uphaar",
+                "passwordSafety": "Never commit or share the keystore or passwords. The local distribution script prompts for both passwords without echoing them.",
+                "unsignedBuildNote": "The release Gradle signingConfig is applied only when ANDROID_KEYSTORE_PATH is set. A release build without it can produce an unsigned APK; run apksigner verify before distribution.",
+                "keytoolError": "Get Key failed: Given final block not properly padded usually means the private-key password for the alias is wrong. If keytool -list succeeds but keytool -certreq fails, the store password/path/alias are valid and ANDROID_KEY_PASSWORD needs checking.",
+                "preflight": [
+                    "keytool -list -v -keystore ~/uphaar-upload.jks -alias uphaar checks the store password, alias, and certificate fingerprint",
+                    "keytool -certreq -alias uphaar -keystore ~/uphaar-upload.jks -file /dev/null checks the private-key password without modifying the keystore",
+                    "apksigner verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk verifies the built APK signature"
+                ],
+                "version": "mobile/pubspec.yaml currently uses 1.0.0+2. Increment the build number for each distributed update.",
+                "updateCompatibility": "An in-place Android update must have the same signing certificate as the installed build. If the certificate differs, uninstalling the old app is required and erases local app data."
+            },
+            "androidDistributionScript": {
+                "path": "mobile/scripts/distribute_android.sh",
+                "purpose": "Prompt for signing passwords, validate keystore and private-key credentials, build a release APK with API_BASE_URL and GOOGLE_CLIENT_ID dart-defines, verify the signature, then upload and invite Firebase tester groups.",
+                "requiredEnvironment": [
+                    "FIREBASE_ANDROID_APP_ID",
+                    "GOOGLE_CLIENT_ID"
+                ],
+                "optionalEnvironment": [
+                    "ANDROID_KEYSTORE_PATH (defaults to ~/uphaar-upload.jks)",
+                    "ANDROID_KEY_ALIAS (defaults to uphaar)",
+                    "FIREBASE_TESTER_GROUPS (defaults to testers)",
+                    "FIREBASE_RELEASE_NOTES",
+                    "MOBILE_API_BASE_URL (defaults to https://uphaar.apps.grok.bot)",
+                    "GOOGLE_APPLICATION_CREDENTIALS (service-account JSON path; otherwise Firebase CLI login)"
+                ],
+                "authentication": "Install firebase-tools and run firebase login, or point GOOGLE_APPLICATION_CREDENTIALS to a service-account JSON kept outside the repository.",
+                "apkOutput": "mobile/build/app/outputs/flutter-apk/app-release.apk",
+                "firebaseCommand": "firebase appdistribution:distribute <apk> --app <FIREBASE_ANDROID_APP_ID> --groups <FIREBASE_TESTER_GROUPS> --release-notes <notes>",
+                "googleAudience": "The Web OAuth client id passed at build time must be accepted by production API GOOGLE_CLIENT_ID or GOOGLE_ADDITIONAL_CLIENT_IDS."
+            },
+            "theming": "Four brand looks (Warm Editorial, Minimal Monogram, Festive Marigold, Christmas Cheer), each with a light and a dark palette (UphaarPalette ThemeExtension); the app follows the phone's light/dark setting. Christmas Cheer is the default in December (and 1 Jan) until a look is saved in Theme & Account. It adds a Santa-hat logo and a snow overlay that honours reduced motion.",
+            "deepLinks": {
+                "androidManifest": "mobile/android/app/src/main/AndroidManifest.xml: an autoVerify intent filter for https://uphaar.apps.grok.bot with path prefixes /s/ and /santa/, and a custom-scheme filter uphaar://open. flutter_deeplinking_enabled is true.",
+                "ios": "mobile/ios/Runner/Info.plist: FlutterDeepLinkingEnabled and the uphaar URL scheme. Universal links additionally need the Associated Domains entitlement for uphaar.apps.grok.bot and the Apple Team ID (not done).",
+                "website": "/s/[code] is the shareable link. In a phone browser it offers 'Open in the Uphaar app' (an Android intent URL with a browser fallback, or uphaar://open/s/CODE on iOS). With no app installed the page itself is the fallback, so the website always opens.",
+                "verification": "Android only opens https links directly once the site vouches for the app: /.well-known/assetlinks.json is served from ANDROID_APP_SHA256_FINGERPRINTS (comma separated SHA-256 of the signing certificate, never committed) and /.well-known/apple-app-site-association from APPLE_TEAM_ID. Until the env vars are set both return empty valid documents, and the custom scheme and the 'Open in app' button still work. Check with scripts/check-app-links.mjs; print the fingerprint with scripts/android-link-fingerprint.sh. Until verified, Android shows an 'Open with' chooser (observed on an API 35 emulator). On 2026-12-12 the live site returned 404 for both files because the branch was not deployed, and the release keystore ~/uphaar-upload.jks was not on the development machine.",
+                "sharing": "share_plus opens the phone's share sheet (WhatsApp etc.) with a message whose link is on its own line. AppConfig.webBaseUrl (dart-define WEB_BASE_URL, default https://uphaar.apps.grok.bot) builds the link.",
+                "latentBugFixed": "Event and list screens are keyed by code so a link to a different event replaces the screen already open."
+            }
+        },
+        "scheduler": {
+            "type": "None",
+            "purpose": "Gifting has no trip lifecycle or background finalize job"
+        },
+        "dockerization": {
+            "type": "Postgres-only local helper",
+            "composeFile": "docker-compose.dev.yml",
+            "containers": [
+                "postgres for local DATABASE_URL"
+            ],
+            "notes": "Production is Grok Build / Cursor Apps hosting with Auto-Publish from main. Not a full Compose stack like Trav-Flut"
+        }
+    },
+    "database": {
+        "prismaSchema": "prisma/schema.prisma",
+        "preferredEnv": {
+            "pooled": "UPHAAR_DATABASE_URL",
+            "directMigrate": "UPHAAR_DIRECT_URL",
+            "fallback": "DATABASE_URL"
+        },
+        "coreModels": [
+            "User",
+            "JWTRefreshToken",
+            "Occasion",
+            "OccasionMember",
+            "WishlistItem",
+            "ItemImage",
+            "Claim",
+            "Contribution",
+            "LedgerEntry",
+            "SantaEvent",
+            "SantaMember",
+            "SantaAssignment",
+            "SantaClue"
+        ],
+        "importantEnums": [
+            "OccasionType",
+            "OccasionSetting",
+            "PotPrivacy",
+            "OccasionStatus",
+            "MemberRole",
+            "ItemKind",
+            "ItemPriority",
+            "ItemStatus",
+            "PriceBand",
+            "SantaStatus",
+            "SantaMemberStatus"
+        ],
+        "notableSchemaTraits": [
+            "User has handle, profile fields (bio, likes, dislikes, sizes, city, giftNote), birthdayDay/Month without year, listed flag for discoverability, googleSub, accountReady, sessionVersion, optional passwordHash",
+            "Avatar may be avatarBytes+avatarType and/or avatarPublicId (Cloudinary). ItemImage may be bytes+type and/or publicId",
+            "Occasion is the shared list: unique code, organizer, optional honoree, linkedUserId for profile link, pot privacy NAMED|ANONYMOUS, suggestedPaise, optional targetPaise, status OPEN|SETTLED",
+            "WishlistItem is either a standing shelf wish (occasionId null) or an occasion gift. EXCLUSIVE means one claimer; GOAL is a group fund item",
+            "Claim reserves an exclusive gift. Receiver typically sees taken, not who; organizer of someone else's list may see who; secret swaps hide the name",
+            "Contribution is Razorpay-backed chip-in, status pending until webhook/verify; LedgerEntry records paid movement",
+            "Caps: STANDING_WISH_CAP 30, OCCASION_ITEM_CAP 40, LIST_CAP 40",
+            "Price bands UNDER_500, BAND_500_2K, BAND_2K_5K, BAND_5K_PLUS, GOAL",
+            "SantaEvent: unique 6-character code (no 0/O/1/I/L), organizer, optional budgetPaise and exchangeAt, status OPEN|DRAWN|REVEALED|CANCELLED. SantaMember (eventId,userId) has status INVITED|JOINED, a codename assigned at the draw, and the member's one guess. SantaAssignment (eventId,santaId,gifteeId) has unique santa and unique giftee per event, so each person gives once and receives once. SantaClue is an anonymous one-way note from a Santa. Migration 20261212053722_secret_santa is purely additive.",
+            "Secret Santa caps: 3 to 30 people, 6 clues per Santa, 140 characters per clue, 10 live events per organizer."
+        ]
+    },
+    "backendApi": {
+        "basePrefix": "/api",
+        "routeCount": 41,
+        "majorDomains": [
+            "auth (email/password, Google, complete-account, link/unlink Google, refresh, logout)",
+            "users (me profile, avatar, standing wishes, public profile by handle, search, people-oriented visibility)",
+            "occasions (create, read board, add items, claim/release gifts, claim honoree, invite, settle)",
+            "contributions and Razorpay verify/webhook",
+            "unfurl (shop link preview)",
+            "item images",
+            "health",
+            "santa (events, join, leave, invite, draw, members, clues, guess, reveal, cancel)"
+        ],
+        "keyFlows": {
+            "emailSignupLogin": "POST /api/auth/signup then login. Access+refresh cookies for the website; JSON tokens also returned for Flutter. Production requires JWT_SECRET and JWT_REFRESH_SECRET length >= 32",
+            "googleSignIn": "GET /api/auth/google returns public clientId. POST {idToken} verifies with Google. New accounts get accountReady=false and must POST /api/auth/complete-account before AccountGate opens the app",
+            "createOccasion": "POST /api/occasions with kind GIFTS|SWAP|FUND, celebration, for=me optional. Website /occasions/new reads kind/occasion/for query. Returns code for /o/{code}",
+            "occasionBoard": "GET /api/occasions/[code] returns viewer-specific board (privacy of pot, claim visibility, items by price band)",
+            "claimGift": "POST /api/items/[id]/claim and /release. Shelf claims use the same item APIs when applicable",
+            "chipIn": "POST /api/contributions starts Razorpay order; client Checkout; POST /api/payments/razorpay/verify and webhook mark paid via markPaid",
+            "productUnfurl": "POST /api/unfurl reads public product pages with DNS pin + SSRF guards, decompresses gzip, parses JSON-LD/og tags, falls back to slug title for bot-walled shops (Zepto etc.), Amazon/Apple specials for price/image",
+            "profileShelf": "PATCH /api/users/me; POST/DELETE /api/users/me/avatar; POST/DELETE wishes; GET /api/users/[handle] when profileVisibleTo",
+            "secretSanta": "POST /api/santa creates (organizer is first member). Others join with POST /api/santa/[code]/join (code is case/space-insensitive), or the organizer invites a discoverable person by page name. POST .../draw (organizer, >=3 joined) shuffles one loop with a secure RNG, assigns codenames and locks the event. GET /api/santa/[code] returns a viewer-specific view: a stranger gets a preview only; a member gets their own giftee (with that person's profile and shelf) and clues sent to them under a codename; the chain of pairs appears only after REVEALED. Reveal happens when the organizer POSTs .../reveal or automatically when the exchange date (India time) arrives. Cancel deletes assignments and clues. Removing someone after the draw splices them out of the loop.",
+            "privacyOfSantaMedia": "/api/items/[id]/image also allows a Santa to see their giftee's shelf photos (santaSees), and /api/users/[handle]/avatar allows members of the same live event to see each other's avatar (santaMates). Neither opens the profile page."
+        },
+        "allRoutes": [
+            {
+                "path": "/api/auth/complete-account",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/google",
+                "methods": [
+                    "GET",
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/link-google",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/login",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/logout",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/refresh",
+                "methods": [
+                    "GET",
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/signup",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/auth/unlink-google",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/contributions",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/contributions/[id]/mock",
+                "methods": [
+                    "POST"
+                ],
+                "notes": "Dev/test path; production payments require Razorpay"
+            },
+            {
+                "path": "/api/health",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/items/[id]/claim",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/items/[id]/image",
+                "methods": [
+                    "GET",
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/items/[id]/release",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/occasions",
+                "methods": [
+                    "GET",
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/occasions/[code]",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/occasions/[code]/claim-honoree",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/occasions/[code]/invite",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/occasions/[code]/items",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/occasions/[code]/settle",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/payments/razorpay/verify",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/payments/razorpay/webhook",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/unfurl",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/users/me",
+                "methods": [
+                    "GET",
+                    "PATCH"
+                ]
+            },
+            {
+                "path": "/api/users/me/avatar",
+                "methods": [
+                    "POST",
+                    "DELETE"
+                ]
+            },
+            {
+                "path": "/api/users/me/wishes",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/users/me/wishes/[id]",
+                "methods": [
+                    "DELETE"
+                ]
+            },
+            {
+                "path": "/api/users/search",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/users/[handle]",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/users/[handle]/avatar",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/santa",
+                "methods": [
+                    "GET",
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]",
+                "methods": [
+                    "GET"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/join",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/leave",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/invite",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/draw",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/members",
+                "methods": [
+                    "POST"
+                ],
+                "notes": "Organizer removes a member by handle. POST with a body so browsers and Flutter behave the same."
+            },
+            {
+                "path": "/api/santa/[code]/clues",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/guess",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/reveal",
+                "methods": [
+                    "POST"
+                ]
+            },
+            {
+                "path": "/api/santa/[code]/cancel",
+                "methods": [
+                    "POST"
+                ]
+            }
+        ]
+    },
+    "websitePages": {
+        "marketing": [
+            "/",
+            "/faq",
+            "/privacy",
+            "/terms"
+        ],
+        "auth": [
+            "/login",
+            "/welcome (complete Google account)"
+        ],
+        "app": [
+            "/home — signed-in lists; EmptyHome when none",
+            "/people — search friends and opted-in pages",
+            "/me — edit profile and shelf",
+            "/u/[handle] — public page friends see",
+            "/occasions/new — create list (kind/occasion/for query)",
+            "/o/[code] — occasion board",
+            "/santa — Secret Santa home: hero with Start an event and Join with a code, invites, your events",
+            "/santa/new — create an event",
+            "/s/[code] — the shareable event link. Signed out: a preview with Sign in to join (and OG tags for WhatsApp). Signed in: the board for every stage. /santa/[code] redirects here",
+            "/.well-known/assetlinks.json and /.well-known/apple-app-site-association — verified app links (env-driven)"
+        ],
+        "uxNotes": [
+            "SiteHeader: Yours, People, New, first name → /u/{handle}",
+            "SiteFooter FAQ/Privacy/Terms pinned with flex min-h-screen",
+            "NavProgress bar on in-app link clicks",
+            "Skeletons via loading.tsx; Find uses useTransition because query changes stay on /people",
+            "Placeholders use placeholder:text-foreground/35",
+            "SiteHeader has a Santa link with the Santa face. SiteFooter has the look (Classic/Christmas) and mode (Auto/Light/Dark) controls, saved on the device.",
+            "Body text was falling back to a serif because the font variables were on <body> but the base font rule is on <html>. They are now on <html>.",
+            "Snow is a CSS-only fixed overlay shown only in the Christmas look and hidden for prefers-reduced-motion."
+        ]
+    },
+    "backendModules": {
+        "coreLibFiles": [
+            "src/lib/auth.ts — getViewer (React cache + short memory), tokens, forgetViewer",
+            "src/lib/security.ts — assertBrowserOrigin, safeHttpUrl, safeNextPath, requireSafeHttpUrl",
+            "src/lib/http-policy.ts — COOP same-origin-allow-popups, published origin allowlist, CORS host rules",
+            "src/lib/http.ts — json/error/fromError/withSession",
+            "src/lib/occasions.ts — create/list/board/claim/settle/markPaid privacy rules",
+            "src/lib/unfurl.ts — pinnedGet, SSRF, product parse, shop fallbacks",
+            "src/lib/people.ts — peopleFor single query",
+            "src/lib/payments.ts — Razorpay order + signature",
+            "src/lib/cloudinary.ts — private upload/sign/destroy",
+            "src/lib/item-image.ts — rememberProductImage, publicImageUrl, visibility",
+            "src/lib/redis.ts / rate-limit.ts / cache.ts",
+            "src/lib/database-url.ts — Neon URL preference and pooler params",
+            "src/lib/visibility.ts — listed or shared-occasion visibility",
+            "src/lib/money.ts — INR, bands, LIST_KINDS, CELEBRATIONS",
+            "src/lib/google-auth.ts — ID token verification",
+            "src/middleware.ts — security headers, stale access → refresh redirect, CORS",
+            "src/lib/santa-draw.ts — pure draw logic: secure shuffle, one-loop draw, spliceOut, codenames, join codes, India-time dates",
+            "src/lib/santa.ts — events, privacy-aware views, join/leave/invite/draw/remove/cancel/clues/guess/reveal, public preview, santaSees/santaMates",
+            "src/lib/santa-route.ts — shared CSRF + sign-in + rate-limit wrapper for Santa POST routes",
+            "src/lib/santa-copy.ts — labels, countdown, invite message, clue prompts",
+            "src/lib/look.ts — Classic/Christmas look and the pre-paint mode script",
+            "src/lib/app-links.ts — assetlinks.json and apple-app-site-association documents"
+        ],
+        "notableBehaviors": [
+            "CSRF: Origin required for cookie sessions without Bearer; published https://uphaar.apps.grok.bot allowed even when Host is private (proxy)",
+            "Rate limit clientAddress uses last x-forwarded-for hop matching IPv4/IPv6",
+            "getViewer deduped per RSC request; 8s memory cache invalidated on profile/avatar/complete-account",
+            "Anonymous pot and secret swaps hide contributor/claimer identity per occasions.ts rules",
+            "Honoree join via email match or one-time invite token; organizer cannot claim the honoree seat themselves",
+            "Secret Santa privacy: a person only learns their own giftee; pairs are never listed, not even to the organizer, until Reveal Day; the giftee sees only a codename for clues; only the Santa sees the giftee's wishlist; membership does not make anyone's page visible.",
+            "A join code is rate limited per person on lookup, and the public preview is rate limited per address; the preview shows only title, organizer name and the joined count."
+        ]
+    },
+    "externalIntegrations": {
+        "neon": {
+            "role": "Production Postgres",
+            "env": [
+                "UPHAAR_DATABASE_URL",
+                "UPHAAR_DIRECT_URL"
+            ],
+            "health": "store:neon when pooled URL used"
+        },
+        "upstashRedis": {
+            "databaseName": "Uphaar",
+            "env": [
+                "UPSTASH_REDIS_REST_URL",
+                "UPSTASH_REDIS_REST_TOKEN",
+                "REDIS_REST_URL",
+                "REDIS_REST_TOKEN"
+            ],
+            "notes": "HTTPS REST only. redis:// URLs fail constructor and fall back to memory limiter"
+        },
+        "cloudinary": {
+            "folder": "Uphaar (avatars/, items/)",
+            "env": [
+                "CLOUDINARY_CLOUD_NAME",
+                "CLOUDINARY_API_KEY",
+                "CLOUDINARY_API_SECRET"
+            ],
+            "delivery": "Private assets; app signs short-lived URLs after visibility check"
+        },
+        "razorpay": {
+            "env": [
+                "RAZORPAY_KEY_ID",
+                "RAZORPAY_KEY_SECRET",
+                "RAZORPAY_WEBHOOK_SECRET"
+            ],
+            "webhook": "POST /api/payments/razorpay/webhook"
+        },
+        "googleOAuthAndSignIn": {
+            "env": [
+                "GOOGLE_CLIENT_ID",
+                "GOOGLE_ADDITIONAL_CLIENT_IDS"
+            ],
+            "web": "GIS button with use_fedcm_for_button",
+            "mobile": "google_sign_in serverClientId",
+            "firebaseAndroid": {
+                "projectId": "uphaar-3f85b",
+                "packageName": "app.uphaar.uphaar",
+                "mobilesdkAppId": "1:655862847264:android:df17d4f7faaf574537e945",
+                "configFile": "mobile/android/app/google-services.json",
+                "notes": "SHA-1/SHA-256 fingerprints required before oauth_client entries appear; App Distribution tester group testers"
+            }
+        }
+    },
+    "mobileApp": {
+        "entrypoint": "mobile/lib/main.dart",
+        "screenCount": 10,
+        "providerCount": 1,
+        "serviceCount": 2,
+        "defaultApiBase": "https://uphaar.apps.grok.bot",
+        "localWeb": "flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3847",
+        "screens": [
+            {
+                "path": "/",
+                "file": "screens/home_screen.dart",
+                "role": "Lists the person organizes or joins"
+            },
+            {
+                "path": "/new",
+                "file": "screens/create_screen.dart",
+                "role": "Create a list"
+            },
+            {
+                "path": "/me",
+                "file": "screens/profile_screen.dart",
+                "role": "Edit page and link/unlink Google"
+            },
+            {
+                "path": "/login",
+                "file": "screens/login_screen.dart",
+                "role": "Email and Google sign-in"
+            },
+            {
+                "path": "/welcome",
+                "file": "screens/complete_account_screen.dart",
+                "role": "Finish Google account"
+            },
+            {
+                "path": "/o/:code",
+                "file": "screens/occasion_screen.dart",
+                "role": "Occasion board, claim, chip-in"
+            },
+            {
+                "path": "/santa",
+                "file": "screens/santa_screen.dart",
+                "role": "Secret Santa tab: hero, join with a code or pasted link, invites, your events"
+            },
+            {
+                "path": "/santa/new",
+                "file": "screens/santa_create_screen.dart",
+                "role": "Create a Secret Santa"
+            },
+            {
+                "path": "/santa/:code (also /s/:code)",
+                "file": "screens/santa_event_screen.dart",
+                "role": "Event: join, members, invite, draw, gift-box reveal, giftee wishlist, clues, guess, Reveal Day, who gave to whom"
+            },
+            {
+                "path": "/people",
+                "file": "screens/people_screen.dart",
+                "role": "Search people who opted in and read their gifting notes"
+            }
+        ],
+        "providers": [
+            "providers/auth_provider.dart"
+        ],
+        "services": [
+            "services/api_service.dart",
+            "services/google_sign_in_service.dart"
+        ],
+        "routerHighlights": [
+            "AppShell bottom nav on /, /new, /me",
+            "Redirect to /welcome when accountReady is false",
+            "Unauthenticated New/You pushes /login",
+            "AppShell bottom bar is Lists, Create, Santa (raised, centred), People, You",
+            "Deep links open /s/:code; signed-out visitors sign in and then land on the link",
+            "ThemeProvider defaults to Christmas Cheer in December when no look is saved"
+        ],
+        "distributionSecrets": [
+            "FIREBASE_SERVICE_ACCOUNT",
+            "FIREBASE_ANDROID_APP_ID",
+            "FIREBASE_TESTER_GROUPS (optional, default testers)",
+            "ANDROID_KEYSTORE_BASE64 and passwords/alias for a signed GitHub Actions release (workflow falls back to debug if no keystore; local script refuses unsigned releases)",
+            "APPLE_* and APP_STORE_CONNECT_* for TestFlight",
+            "GOOGLE_CLIENT_ID",
+            "MOBILE_API_BASE_URL"
+        ],
+        "widgets": [
+            "widgets/santa_logo.dart (Santa face, SnowOverlay, SantaDisc)",
+            "widgets/santa_widgets.dart (GiftBoxReveal, ConfettiBurst, SantaChip)"
+        ]
+    },
+    "scriptsAndOps": {
+        "npmScripts": {
+            "dev": "next dev --hostname 0.0.0.0 --port 3847",
+            "build": "prisma generate && next build && node scripts/migrate.mjs",
+            "start": "next start --hostname 0.0.0.0 --port 3847",
+            "db:migrate": "prisma migrate dev",
+            "db:deploy": "node scripts/migrate.mjs",
+            "db:seed": "tsx prisma/seed.ts"
+        },
+        "workflows": [
+            ".github/workflows/mobile-distribute.yml"
+        ],
+        "localScripts": [
+            "mobile/scripts/distribute_android.sh"
+        ],
+        "localPostgres": "docker compose -f docker-compose.dev.yml up -d"
+    },
+    "testing": {
+        "runner": "npx tsx --test src/lib/*.test.ts; npx tsc --noEmit; npm run lint; flutter analyze; flutter test; node scripts/santa-smoke.mjs against a running server",
+        "backendSuites": [
+            "src/lib/security.test.ts",
+            "src/lib/redis.test.ts",
+            "src/lib/unfurl.test.ts",
+            "src/lib/cloudinary.test.ts",
+            "src/lib/database-url.test.ts",
+            "src/lib/item-image.test.ts",
+            "src/lib/limits.test.ts",
+            "src/lib/google-auth.test.ts",
+            "src/lib/avatar.test.ts",
+            "src/lib/remote-image.test.ts",
+            "src/lib/santa-draw.test.ts",
+            "src/lib/santa-copy.test.ts",
+            "src/lib/look.test.ts",
+            "src/lib/app-links.test.ts"
+        ],
+        "mobileSuites": [
+            "mobile/test/widget_test.dart",
+            "mobile/test/app_flow_test.dart",
+            "mobile/test/ux_changes_test.dart",
+            "mobile/test/santa_test.dart",
+            "mobile/test/deep_link_test.dart"
+        ],
+        "gaps": [
+            "No end-to-end suite against Neon/Razorpay in CI",
+            "The draw has no database-backed unit test; the smoke script covers it against a live server",
+            "Verified app links need the real signing fingerprint and Apple Team ID, so they are untested outside the custom-scheme path"
+        ],
+        "endToEnd": [
+            "scripts/santa-smoke.mjs — API privacy rules end to end (signs up 5 accounts; restart a local server between runs to reset the signup limit)",
+            "scripts/web-santa-e2e.mjs — the website in a real browser (needs playwright-core and Chrome): create, stranger preview with OG tags, sign-in keeps the link, join, draw, gift box, clues, guess, reveal, theme controls"
+        ]
+    },
+    "knownContextFromProductBrief": {
+        "idea": "Gifting without double-buying: one link, claimed gifts, optional chip-in pot, personal shelf before any occasion",
+        "listKinds": [
+            "GIFTS",
+            "SWAP",
+            "FUND"
+        ],
+        "celebrations": [
+            "BIRTHDAY",
+            "WEDDING",
+            "FAREWELL",
+            "ANNIVERSARY",
+            "GRADUATION",
+            "NEW_BABY",
+            "HOUSEWARMING",
+            "WISHLIST"
+        ],
+        "shopsNamedInCopy": [
+            "Blinkit",
+            "Flipkart",
+            "Amazon",
+            "Zepto",
+            "Myntra",
+            "Nykaa",
+            "Ajio",
+            "Meesho",
+            "BigBasket",
+            "JioMart",
+            "Swiggy Instamart",
+            "Apple"
+        ],
+        "notInScope": [
+            "Maps",
+            "email delivery",
+            "background scheduler",
+            "direct phone→Cloudinary upload",
+            "video library",
+            "chat"
+        ]
+    },
+    "functionalRequirements": {
+        "foundationAndArchitecture": [
+            "Single Next.js API for website and Flutter",
+            "Postgres via Prisma; Neon preferred in production",
+            "Optional Redis and Cloudinary with graceful degradation",
+            "Security headers including COOP for Google popup"
+        ],
+        "authenticationAndUserManagement": [
+            "Email/password signup and login with password policy",
+            "Google ID token sign-in; complete-account for new Google users",
+            "Link/unlink Google from profile when password exists",
+            "Session refresh cookies and SessionKeepAlive",
+            "AccountGate blocks unfinished Google accounts"
+        ],
+        "personalPageAndShelf": [
+            "Page at /u/handle with portrait, bio, likes, skips, sizes, gift note, birthday",
+            "Standing shelf wishes with optional shop link and photo",
+            "listed opt-in for People discovery; shared-list viewers always can open",
+            "Edit on /me; view on /u/handle"
+        ],
+        "occasionLists": [
+            "Create gifts, swap, or fund lists",
+            "Deep links from empty home tiles",
+            "Add products with unfurl + optional own photo",
+            "Claim/release exclusive gifts",
+            "Settle list with note",
+            "Honoree invite by email or private token"
+        ],
+        "paymentsAndPrivacy": [
+            "Razorpay chip-in only; nothing paid without confirmation",
+            "NAMED pot: receiver sees who paid; gifters see total",
+            "ANONYMOUS pot: amounts and names hidden from receiver and organizer as designed",
+            "Claim visibility differs for receiver, organizer, swap"
+        ],
+        "productLinks": [
+            "Server-side unfurl with SSRF protection",
+            "Fallback title from URL slug when shop bot-walls",
+            "Apple and Amazon parse name/price/image when the page is readable",
+            "Strip EXIF location; max 1.2 MB uploads"
+        ],
+        "peopleAndDiscovery": [
+            "People search by name/city/likes with Find pending UI",
+            "Friends who share lists sorted first"
+        ],
+        "mobileParity": [
+            "Lists, create, profile, occasion board, Google auth",
+            "Firebase App Distribution for Android testers"
+        ],
+        "plannedOrDeferred": [
+            "Wire Firebase SHA fingerprints + refreshed google-services.json for Google sign-in on release APKs",
+            "Broader Flutter feature parity with every website surface (People, full shelf photo upload UX)",
+            "Set ANDROID_APP_SHA256_FINGERPRINTS and APPLE_TEAM_ID (and the iOS Associated Domains entitlement) so https links open the app directly",
+            "Secret Santa reminders (no scheduler yet)"
+        ],
+        "secretSanta": [
+            "Organizer creates an event with an optional budget, exchange date and note; shares a 6-character code or link; invites by page name",
+            "Draw requires 3 or more joined people and is one random loop: everyone gives once, receives once, nobody draws themselves",
+            "Only a person's Santa sees their wishlist; nobody learns who their Santa is before Reveal Day; the organizer cannot see pairs either",
+            "Gift-box reveal, anonymous clues under a codename, one guess, countdown, Reveal Day showing who gave to whom and who guessed right",
+            "Leave before the draw; organizer removes someone after the draw and the loop heals; cancel deletes pairs and clues"
+        ],
+        "themingAndLinks": [
+            "Christmas Cheer look on the website and the app, default in December, switchable any time",
+            "Website and app both follow light/dark",
+            "Shared links open the app when installed and the website otherwise"
+        ]
+    },
+    "prTracking": {
+        "merged": [
+            {
+                "number": 25,
+                "title": "Mobile UX polish: faster launch, dark mode, roomier forms, sign-out in the top bar"
+            },
+            {
+                "number": 22,
+                "title": "Speed up pages and show when a click is working"
+            },
+            {
+                "number": 21,
+                "title": "Keep sign-in working when Redis cannot start"
+            },
+            {
+                "number": 20,
+                "title": "Accept sign-in from the published site"
+            },
+            {
+                "number": 19,
+                "title": "Harden visitor addresses and add Android and iOS distribution"
+            },
+            {
+                "number": 17,
+                "title": "Store profile and product photos in Cloudinary"
+            },
+            {
+                "number": 16,
+                "title": "Close the security-review blockers before publishing"
+            },
+            {
+                "number": 14,
+                "title": "Connect Uphaar to its Upstash Redis database"
+            },
+            {
+                "number": 13,
+                "title": "Store Uphaar data in the Neon production branch"
+            },
+            {
+                "number": 11,
+                "title": "Sign in with Google"
+            },
+            {
+                "number": 10,
+                "title": "Add the tagline, and lay the landing notes out for the screen"
+            },
+            {
+                "number": 9,
+                "title": "Keep the circle, the pages, and the Uphaar name"
+            },
+            {
+                "number": 6,
+                "title": "Keep a product photo, and add one when the shop will not send it"
+            },
+            {
+                "number": 5,
+                "title": "Show what people want, and read a product from its shop link"
+            },
+            {
+                "number": 4,
+                "title": "Link a list to a friend's page"
+            },
+            {
+                "number": 3,
+                "title": "Give signed-in people a page before any list exists"
+            },
+            {
+                "number": 2,
+                "title": "Show each person a different list, and make the page a product list"
+            },
+            {
+                "number": 1,
+                "title": "Let the landing lean, and stamp a gift when it is taken"
+            }
+        ],
+        "open": [
+            {
+                "number": 26,
+                "title": "Secret Santa, a 5-tab bar with Santa in the centre, deep links, and a Christmas theme (app and website)"
+            }
+        ]
+    },
+    "implementationStatus": {
+        "overallCompletion": "Core gifting product is live on https://uphaar.apps.grok.bot with website + Flutter clients, Neon, Redis, Cloudinary, Razorpay hooks, and Google sign-in",
+        "completedFeatures": [
+            "Auth (email + Google + complete-account)",
+            "Personal page and shelf",
+            "Occasion create/board/claim/settle",
+            "Chip-in via Razorpay",
+            "Product unfurl and photo keep",
+            "People search",
+            "Empty home and nav UX feedback",
+            "Mobile distribution workflow scaffolding",
+            "Mobile UX polish (#25)",
+            "Secret Santa on API, app and website (#26, open)",
+            "Christmas Cheer look and website dark mode (#26, open)",
+            "Deep links and WhatsApp sharing (#26, open)"
+        ],
+        "inProgressFeatures": [
+            "Android Firebase fingerprint + google-services.json OAuth population for phone Google sign-in",
+            "Publish the signing fingerprint and Apple Team ID for verified links"
+        ],
+        "plannedFeatures": [
+            "Security-note fixes for next= and release-notes shell",
+            "Deeper Flutter parity"
+        ],
+        "totalPRs": 26,
+        "mergedPRs": 18,
+        "openPRs": 1,
+        "mainBranchStable": true,
+        "activeStack": "main at b595407 (merge of #25); feature branch feat/secret-santa (PR #26)",
+        "notes": "Auto-Publish on: merging to main updates the live app. Non-main publish-app builds previews only"
+    },
+    "hotspotsForFurtherDeepDive": [
+        "src/lib/occasions.ts privacy matrix for pot and claims",
+        "src/lib/unfurl.ts pinnedGet + shop-specific parsers",
+        "src/lib/http-policy.ts published-origin CORS",
+        "src/lib/payments.ts webhook vs verify paths",
+        "markPaid/claimItem anonymity edge cases noted in earlier security review",
+        "Avatar/item upload size checked after formData buffer",
+        "Flutter occasion_screen chip-in vs website Checkout parity",
+        "AccountGate + middleware refresh interaction on stale access tokens"
+    ],
+    "productionOps": {
+        "hosting": "Cursor / Grok Build Apps (public slug uphaar)",
+        "liveUrl": "https://uphaar.apps.grok.bot",
+        "secretsBound": [
+            "UPHAAR_DATABASE_URL",
+            "UPHAAR_DIRECT_URL",
+            "JWT_SECRET",
+            "JWT_REFRESH_SECRET",
+            "UPSTASH/REDIS_REST_*",
+            "CLOUDINARY_*",
+            "GOOGLE_CLIENT_ID",
+            "GOOGLE_ADDITIONAL_CLIENT_IDS",
+            "RAZORPAY_*"
+        ],
+        "healthEndpoint": "/api/health",
+        "firebase": "uphaar-3f85b for Android App Distribution",
+        "publishModel": "Merge to main with Auto-Publish; preview builds from feature branches"
+    },
+    "nextFeaturePipeline": {
+        "updatedAt": "2026-12-12",
+        "priorityOrder": [
+            "Merge PR #26, then set ANDROID_APP_SHA256_FINGERPRINTS and APPLE_TEAM_ID on the published app",
+            "Add the iOS Associated Domains entitlement",
+            "Secret Santa reminders once a scheduler exists",
+            "Commit google-services.json under mobile/android/app after SHA fingerprints",
+            "Finish Android App Distribution secrets and first tester build",
+            "Fix low security notes (next= and workflow notes) in a later publish",
+            "Expand Flutter shelf/People parity with the website"
+        ]
+    },
+    "secretSanta": {
+        "concept": "A private gift exchange. Everyone is secretly assigned one other person to give to, in one random loop, so each person gives once and receives once.",
+        "lifecycle": [
+            "OPEN: share the code, people join (or are invited), the organizer can remove people",
+            "DRAWN: names locked, gift-box reveal, clues, guesses",
+            "REVEALED: on the exchange date or when the organizer reveals; everyone sees who gave to whom",
+            "CANCELLED: pairs and clues deleted"
+        ],
+        "privacy": [
+            "Stranger with a code: title, organizer name, joined count only",
+            "Member: their own giftee and clues sent to them (signed with a codename)",
+            "Santa: the giftee's profile notes and shelf, nothing else",
+            "Organizer: management controls, never the pairs",
+            "Nobody: who their own Santa is before Reveal Day"
+        ],
+        "surprises": [
+            "Gift-box reveal with confetti, once per person",
+            "Anonymous clues (6 per Santa, 140 characters) signed with a codename like Jolly Snowman",
+            "One guess at who your Santa is",
+            "Countdown to the exchange date",
+            "Reveal Day chain and who guessed right"
+        ],
+        "surfaces": {
+            "app": "Santa tab (centre of the bottom bar), /santa/new, /santa/:code",
+            "web": "/santa, /santa/new, /s/[code]",
+            "api": "/api/santa and /api/santa/[code]/..."
+        }
+    },
+    "theming": {
+        "looks": [
+            "Classic (Warm Editorial on the app)",
+            "Christmas Cheer"
+        ],
+        "modes": [
+            "Light",
+            "Dark",
+            "Auto (follows the device)"
+        ],
+        "defaults": "Christmas Cheer in December and on 1 January (India time) until a look is saved; light/dark follows the device until chosen",
+        "app": "UphaarPalette per look and brightness; screens use the palette from the theme so every look and mode works",
+        "web": "CSS variables on :root, html[data-look=christmas], html.dark and html.dark[data-look=christmas]; contrast of the key pairs is at least 4.5:1 (7:1 for body text) in all four combinations"
+    },
+    "screenshots": "~/Desktop/uphaar-screens/index.html: every Santa screen for app, web and mobile web, in Normal and Christmas looks, light and dark",
+    "security": {
+        "reviewedOn": "2026-12-12",
+        "fixed": [
+            "Open redirect: the sign-in ?next= check accepted /\\\\evil.example (browsers read a backslash as a slash) and encoded tabs. src/lib/safe-next.ts is now the one check, used by the sign-in form, Google sign-in and the refresh redirect. Covered by unit tests and a browser test.",
+            "CI script injection: the workflow pasted the typed release note into a shell command. It now reaches the shell through an environment variable, and the workflow token is read-only.",
+            "Dependencies: npm audit reports 0 (an override moves postcss to 8.5.34 and gaxios's uuid to 11.1.1; both only affected build-time or unreachable code paths, and the fix needs no major upgrade).",
+            "Join-code enumeration: the event page and its link-preview tags now share the API's rate limit (per account, or per address when signed out). A limited visitor gets a generic page with no event name or organizer.",
+            "Over-retention: after Reveal Day a past Santa no longer receives the giftee's shelf or profile notes, and their access to the giftee's shelf photos ends. Only the name and the chain remain.",
+            "Races: two people joining at once cannot exceed 30, and parallel clue requests cannot exceed 6.",
+            "App storage: the cached profile moved from plain preferences to secure storage (the old copy is erased on first run); Android backups are off; plain http is refused in release builds and allowed only in debug builds."
+        ],
+        "reviewedAndAccepted": [
+            "The uphaar:// address can be claimed by another app on the same phone. It carries only a public join code, and verified https links avoid it once set up.",
+            "The public invite preview shows an event's title, organizer name and joined count to anyone holding the code, by design; it is rate limited and never shows members or pairs.",
+            "Pairs are stored so the draw can be shown on Reveal Day; they are never returned to anyone before then, but a database administrator can read them."
+        ]
+    }
+}

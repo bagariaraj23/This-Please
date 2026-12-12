@@ -8,12 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/client";
 import { passwordError } from "@/lib/password-policy";
+import { safeNext } from "@/lib/safe-next";
 
 export function AuthPanel({ mode = "login" }: { mode?: "login" | "signup" }) {
   const router = useRouter();
   const params = useSearchParams();
-  const requested = params.get("next") || "/home";
-  const next = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/home";
+  const next = safeNext(params.get("next"));
   const [signingUp, setSigningUp] = useState(mode === "signup");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");

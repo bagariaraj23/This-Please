@@ -93,6 +93,39 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3847
 
 A phone on the same network should use your computer’s LAN address instead of `127.0.0.1`.
 
+## Secret Santa
+
+The Santa tab sits in the centre of the app's bottom bar. An organizer creates an event (name, optional budget, exchange date, note), shares a 6-character join code or invites people by page name, and draws names once at least 3 people have joined.
+
+- **The draw** is one shuffled loop: everyone gives to one person and receives from one person, and nobody draws themselves.
+- **Privacy.** A person only ever learns their own giftee. Pairs are never listed, not even to the organizer, until Reveal Day. Only your Santa sees your wishlist (your shelf, likes, skips, sizes, and gift note), and being in an event does not make anyone's page visible to the other members. Cancelling an event deletes the pairs and clues.
+- **Fun.** The giftee is revealed from a gift box. Santas can send anonymous clues signed with a codename like "Jolly Snowman" (6 per event). Each person gets one guess at who their Santa is, and on Reveal Day (the exchange date, or whenever the organizer triggers it) everyone is revealed and correct guesses are shown.
+- **Edge cases.** Members can leave before the draw. After the draw the organizer can remove someone and the loop closes up (their Santa takes over their giftee). Events can be cancelled.
+
+API: `/api/santa` and `/api/santa/[code]/...`. `node scripts/santa-smoke.mjs` checks the privacy rules end to end against a running server. It creates 5 accounts, so restart a local server between runs to reset the signup limit. `scripts/web-santa-e2e.mjs` runs the website flow in a real browser (see the file's header).
+
+**On the website:** `/santa` (your events, start one, or join with a code), `/santa/new`, and `/s/CODE`, the link you share. Signed out, `/s/CODE` shows a friendly invite (with link-preview tags for WhatsApp that carry only the title, organizer, and count) and keeps the link through sign-in.
+
+### Links that open the app
+
+Share `https://uphaar.apps.grok.bot/s/CODE` (the Share invite button in the app and on the site builds the message). On a phone:
+
+- **App installed:** the link opens the app on that event once the domain is verified (below). Until then Android shows an "Open with" chooser that lists Uphaar and the browser.
+- **App not installed:** the website opens, so the link always works.
+- The site's **Open in the Uphaar app** button uses the `uphaar://open/s/CODE` address, which works without any verification.
+
+
+**Turning on verified links (one time, per environment)**
+
+1. Get the SHA-256 fingerprint of the key that signs the build people install: `scripts/android-link-fingerprint.sh` (release key, `~/uphaar-upload.jks`; keytool asks for the password) or `scripts/android-link-fingerprint.sh --debug` for test builds. If the app is also on Google Play with Play App Signing, add Google's app-signing fingerprint from Play Console. Separate several values with commas.
+2. Set `ANDROID_APP_SHA256_FINGERPRINTS` (and `APPLE_TEAM_ID` for iOS) on the published app, then publish.
+3. Check what the phone will see: `node scripts/check-app-links.mjs https://uphaar.apps.grok.bot "<your fingerprint>"`. It follows the rules Android and iOS follow: https, HTTP 200, no redirect, JSON, and the right package and fingerprint.
+4. On a device with the app installed: `adb shell pm verify-app-links --re-verify app.uphaar.uphaar`, then `adb shell pm get-app-links app.uphaar.uphaar` should show the domain as verified.
+
+## Christmas theme, light and dark
+
+**Christmas Cheer** is a look for the app and the website (pine green, cranberry, and gold, with light and dark versions, a Santa-hat logo, and gentle snow that respects the reduce-motion setting). In December it is the default for anyone who has not picked a look. On the app, switch in Theme & Account; on the website, use the Classic/Christmas and Auto/Light/Dark controls in the footer. Both follow the device's light or dark setting until you choose.
+
 ## Payments
 
 Chip-ins are not recorded as paid until Razorpay confirms them. With the keys unset, the API refuses the payment and the pot does not move.

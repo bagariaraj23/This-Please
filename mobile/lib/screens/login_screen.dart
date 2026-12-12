@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../main.dart' show safeNext;
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
@@ -38,7 +39,18 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_error.isNotEmpty) setState(() => _error = '');
   }
 
+  /// Where to go after signing in: the shared link that sent us here, or home.
+  String get _next {
+    // Standalone (as in tests) there is no router, and no link to go back to.
+    final uri = GoRouter.maybeOf(context)
+        ?.routerDelegate
+        .currentConfiguration
+        .uri;
+    return safeNext(uri?.queryParameters['next']) ?? '/';
+  }
+
   Future<void> _run(Future<void> Function() task) async {
+    final target = _next;
     setState(() {
       _busy = true;
       _error = '';
@@ -46,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<AuthProvider>().clearBootError();
     try {
       await task();
-      if (mounted) context.go('/');
+      if (mounted) context.go(target);
     } catch (error) {
       if (mounted) {
         setState(() => _error = context.read<ApiService>().messageOf(error));
@@ -95,6 +107,32 @@ class _LoginScreenState extends State<LoginScreen> {
                       : 'Sign in to find your lists, share what you love, and plan something thoughtful.',
                   style: TextStyle(color: p.muted, height: 1.5),
                 ),
+                if (_next.startsWith('/santa/') || _next.startsWith('/s/')) ...[
+                  const SizedBox(height: 20),
+                  Container(
+                    key: const ValueKey('santa-login-banner'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.sage,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.card_giftcard_rounded, color: p.onSage),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Sign in or create an account to join your Secret Santa.',
+                            style: TextStyle(color: p.onSage, height: 1.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 28),
                 Container(
                   padding: const EdgeInsets.all(22),
@@ -119,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   if (!joined || !context.mounted) return;
                                   final ready =
                                       auth.user?['accountReady'] != false;
-                                  context.go(ready ? '/' : '/welcome');
+                                  context.go(ready ? _next : '/welcome');
                                 } catch (error) {
                                   if (context.mounted) {
                                     setState(

@@ -29,14 +29,14 @@ export function PotRing({
   return (
     <div className="flex items-center gap-5">
       <svg width="140" height="140" viewBox="0 0 140 140" aria-hidden>
-        <circle cx="70" cy="70" r={radius} fill="none" stroke="oklch(0.88 0.02 95)" strokeWidth="8" />
+        <circle cx="70" cy="70" r={radius} fill="none" style={{ stroke: "var(--ring-track)" }} strokeWidth="8" />
         <circle
           className="pot-ring"
           cx="70"
           cy="70"
           r={radius}
           fill="none"
-          stroke="oklch(0.47 0.12 32)"
+          style={{ stroke: "var(--primary)" }}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}

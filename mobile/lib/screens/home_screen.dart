@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
+import '../widgets/santa_logo.dart';
 import '../widgets/uphaar_components.dart';
 import '../widgets/uphaar_logo.dart';
 
@@ -95,182 +97,195 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            children: [
-              Text(
-                'YOUR LITTLE CIRCLE',
-                style: TextStyle(
-                  color: p.primary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Hello, $firstName',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Make giving feel personal, from the very first idea.',
-                style: TextStyle(color: p.muted, height: 1.5),
-              ),
-              const SizedBox(height: 20),
-              _HomeHero(onMakeList: () => context.go('/new?for=me')),
-              const SizedBox(height: 24),
-              Row(
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Your lists',
-                      style: Theme.of(context).textTheme.titleLarge,
+                  Text(
+                    'YOUR LITTLE CIRCLE',
+                    style: TextStyle(
+                      color: p.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
                     ),
                   ),
-                  if (_rows.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => context.go('/new'),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('New'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 22),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error.isNotEmpty)
-                _MessageCard(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'Your lists could not load',
-                  message: _error,
-                  action: TextButton(
-                    onPressed: _load,
-                    child: const Text('Try again'),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Hello, $firstName',
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                )
-              else if (_rows.isEmpty)
-                _MessageCard(
-                  icon: Icons.card_giftcard_outlined,
-                  title: 'A fresh page, full of possibility',
-                  message: 'Create a wish list or plan a celebration. Anything you make or join will show up here.',
-                  action: FilledButton.tonal(
-                    onPressed: () => context.go('/new'),
-                    child: const Text('Plan a celebration'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Make giving feel personal, from the very first idea.',
+                    style: TextStyle(color: p.muted, height: 1.5),
                   ),
-                )
-              else
-                for (final row in _rows)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: UphaarSurfaceCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
+                  const SizedBox(height: 20),
+                  _HomeHero(onMakeList: () => context.go('/new?for=me')),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Your lists',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                       ),
-                      radius: 18,
-                      onTap: () => context.push('/o/${row['code']}'),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  row['title'] as String? ?? 'Untitled list',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'For ${row['honoreeName'] ?? 'the group'} · '
-                                  '${row['potPrivacy'] == 'ANONYMOUS' ? 'Anonymous pot' : 'Visible to the receiver'}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
+                      if (_rows.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () => context.go('/new'),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('New'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 22),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_error.isNotEmpty)
+                    _MessageCard(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Your lists could not load',
+                      message: _error,
+                      action: TextButton(
+                        onPressed: _load,
+                        child: const Text('Try again'),
+                      ),
+                    )
+                  else if (_rows.isEmpty)
+                    _MessageCard(
+                      icon: Icons.card_giftcard_outlined,
+                      title: 'A fresh page, full of possibility',
+                      message: 'Create a wish list or plan a celebration. Anything you make or join will show up here.',
+                      action: FilledButton.tonal(
+                        onPressed: () => context.go('/new'),
+                        child: const Text('Plan a celebration'),
+                      ),
+                    )
+                  else
+                    for (final row in _rows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: UphaarSurfaceCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
                           ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          radius: 18,
+                          onTap: () => context.push('/o/${row['code']}'),
+                          child: Row(
                             children: [
-                              Text(
-                                inr((row['totalPaise'] as num?) ?? 0),
-                                style: TextStyle(
-                                  color: p.ink,
-                                  fontWeight: FontWeight.w700,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      row['title'] as String? ??
+                                          'Untitled list',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'For ${row['honoreeName'] ?? 'the group'} · '
+                                      '${row['potPrivacy'] == 'ANONYMOUS' ? 'Anonymous pot' : 'Visible to the receiver'}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 18,
-                                color: p.muted,
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    inr((row['totalPaise'] as num?) ?? 0),
+                                    style: TextStyle(
+                                      color: p.ink,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                    color: p.muted,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
+                  const SizedBox(height: 18),
+                  UphaarSurfaceCard(
+                    color: p.sage,
+                    borderColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    onTap: () => context.go('/me'),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: p.card,
+                          child: Icon(
+                            Icons.auto_awesome_outlined,
+                            color: p.onSage,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Your gift page',
+                                style: TextStyle(
+                                  color: p.onSage,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                handle.isEmpty
+                                    ? 'Add a few details so friends know what you love.'
+                                    : '@$handle · Tell people what makes a good gift.',
+                                style: TextStyle(
+                                  color: p.onSage.withValues(alpha: 0.85),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_rounded, color: p.onSage),
+                      ],
                     ),
                   ),
-              const SizedBox(height: 18),
-              UphaarSurfaceCard(
-                color: p.sage,
-                borderColor: Colors.transparent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 14,
-                ),
-                onTap: () => context.go('/me'),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: p.card,
-                      child: Icon(Icons.auto_awesome_outlined, color: p.onSage),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Your gift page',
-                            style: TextStyle(
-                              color: p.onSage,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            handle.isEmpty
-                                ? 'Add a few details so friends know what you love.'
-                                : '@$handle · Tell people what makes a good gift.',
-                            style: TextStyle(
-                              color: p.onSage.withValues(alpha: 0.85),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_rounded, color: p.onSage),
-                  ],
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          if (context.watch<ThemeProvider>().preset ==
+              UphaarBrandPreset.christmas)
+            const Positioned.fill(child: SnowOverlay(flakes: 22)),
+        ],
       ),
     );
   }

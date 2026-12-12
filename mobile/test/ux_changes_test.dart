@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -17,9 +19,19 @@ import 'package:uphaar/services/api_service.dart';
 import 'package:uphaar/theme/uphaar_theme.dart';
 
 class _Tokens extends TokenStore {
-  _Tokens({this.access});
+  _Tokens({this.access, this.cached});
   String? access;
+
+  /// The saved profile, which the app keeps in secure storage next to the tokens.
+  String? cached;
   bool cleared = false;
+
+  @override
+  Future<String?> readCachedUser() async => cached;
+  @override
+  Future<void> saveCachedUser(String json) async => cached = json;
+  @override
+  Future<void> clearCachedUser() async => cached = null;
 
   @override
   Future<String?> readAccess() async => access;
@@ -71,18 +83,15 @@ Widget _host(
   );
 }
 
+final _asha = jsonEncode({'displayName': 'Asha', 'handle': 'asha'});
+
 void main() {
   group('boot', () {
     test(
       'opens instantly from the saved profile without waiting on the network',
       () async {
-        SharedPreferences.setMockInitialValues({
-          'uphaar_cached_user': jsonEncode({
-            'displayName': 'Asha',
-            'handle': 'asha',
-          }),
-        });
-        final api = ApiService(_Tokens(access: 'a'));
+        SharedPreferences.setMockInitialValues({});
+        final api = ApiService(_Tokens(access: 'a', cached: _asha));
         final never = Completer<void>();
         api.dio.interceptors.add(
           InterceptorsWrapper(
@@ -115,13 +124,8 @@ void main() {
     test(
       'a rejected session is cleared after the background refresh',
       () async {
-        SharedPreferences.setMockInitialValues({
-          'uphaar_cached_user': jsonEncode({
-            'displayName': 'Asha',
-            'handle': 'asha',
-          }),
-        });
-        final tokens = _Tokens(access: 'stale');
+        SharedPreferences.setMockInitialValues({});
+        final tokens = _Tokens(access: 'stale', cached: _asha);
         final api = ApiService(tokens);
         api.dio.interceptors.add(
           InterceptorsWrapper(
@@ -144,13 +148,8 @@ void main() {
     );
 
     test('being offline keeps the saved person signed in', () async {
-      SharedPreferences.setMockInitialValues({
-        'uphaar_cached_user': jsonEncode({
-          'displayName': 'Asha',
-          'handle': 'asha',
-        }),
-      });
-      final tokens = _Tokens(access: 'a');
+      SharedPreferences.setMockInitialValues({});
+      final tokens = _Tokens(access: 'a', cached: _asha);
       final api = ApiService(tokens);
       api.dio.interceptors.add(
         InterceptorsWrapper(
@@ -171,10 +170,8 @@ void main() {
     });
 
     test('logout signs out at once and forgets the saved profile', () async {
-      SharedPreferences.setMockInitialValues({
-        'uphaar_cached_user': jsonEncode({'displayName': 'Asha'}),
-      });
-      final tokens = _Tokens(access: 'a');
+      SharedPreferences.setMockInitialValues({});
+      final tokens = _Tokens(access: 'a', cached: _asha);
       final api = ApiService(tokens);
       final hit = Completer<void>();
       api.dio.interceptors.add(
@@ -190,8 +187,86 @@ void main() {
 
       expect(auth.signedIn, isFalse);
       expect(tokens.cleared, isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('uphaar_cached_user'), isNull);
+      expect(tokens.cached, isNull, reason: 'the saved profile is erased');
+    });
+
+    test(
+      'a signed-in profile is saved to secure storage, not plain preferences',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final tokens = _Tokens(access: 'a');
+        final api = ApiService(tokens);
+        api.dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (o, h) => h.resolve(
+              Response(
+                requestOptions: o,
+                data: {
+                  'user': {
+                    'displayName': 'Asha',
+                    'handle': 'asha',
+                    'email': 'asha@example.com',
+                  },
+                },
+              ),
+            ),
+          ),
+        );
+        final auth = AuthProvider(api);
+        await auth.boot();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(tokens.cached, contains('asha@example.com'));
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getKeys().where((k) => k.contains('cached_user')),
+          isEmpty,
+          reason: 'no email address in plain preferences',
+        );
+      },
+    );
+  });
+
+  group('stored data', () {
+    test(
+      'an older copy of the profile in plain preferences is erased',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'uphaar_cached_user': jsonEncode({'email': 'asha@example.com'}),
+        });
+        FlutterSecureStorage.setMockInitialValues({});
+        final store = TokenStore();
+
+        expect(
+          await store.readCachedUser(),
+          isNull,
+          reason: 'the old copy is not trusted',
+        );
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey('uphaar_cached_user'), isFalse);
+      },
+    );
+
+    test('the secure copy round-trips and clears', () async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      final store = TokenStore();
+      await store.saveCachedUser('{"handle":"asha"}');
+      expect(await store.readCachedUser(), '{"handle":"asha"}');
+      await store.clearCachedUser();
+      expect(await store.readCachedUser(), isNull);
+    });
+
+    test('release builds refuse plain http and backups', () {
+      final main = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
+      expect(main, contains('android:allowBackup="false"'));
+      expect(main, contains('android:usesCleartextTraffic="false"'));
+      // Only debug builds may use http, to reach a server on this computer.
+      final debug = File('android/app/src/debug/AndroidManifest.xml')
+          .readAsStringSync();
+      expect(debug, contains('android:usesCleartextTraffic="true"'));
+      expect(main, isNot(contains('usesCleartextTraffic="true"')));
     });
   });
 
