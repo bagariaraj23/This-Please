@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNext } from "@/lib/safe-next";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
@@ -137,7 +138,7 @@ export function GoogleSignIn({
                   router.refresh();
                   return;
                 }
-                const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/home";
+                const destination = safeNext(next);
                 router.push(destination);
                 router.refresh();
               })

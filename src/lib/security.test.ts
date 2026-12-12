@@ -8,14 +8,13 @@ assert.equal(safeHttpUrl("https://user:pass@shop.example/item"), null);
 assert.equal(safeHttpUrl("https://shop.example/item"), "https://shop.example/item");
 assert.equal(safeHttpUrl(""), null);
 
-const refresh = "https://uphaar.test/api/auth/refresh";
-assert.equal(safeNextPath("/home", refresh), "/home");
-assert.equal(safeNextPath("/welcome?x=1", refresh), "/welcome?x=1");
-assert.equal(safeNextPath("//evil.com", refresh), "/home");
-assert.equal(safeNextPath("/\t/evil.com", refresh), "/home");
-assert.equal(safeNextPath("/\r/evil.com", refresh), "/home");
-assert.equal(safeNextPath("/%09/evil.com", refresh), "/home");
-assert.equal(safeNextPath("/%0d/evil.com", refresh), "/home");
+assert.equal(safeNextPath("/home"), "/home");
+assert.equal(safeNextPath("/welcome?x=1"), "/welcome?x=1");
+assert.equal(safeNextPath("//evil.com"), "/home");
+assert.equal(safeNextPath("/\t/evil.com"), "/home");
+assert.equal(safeNextPath("/\r/evil.com"), "/home");
+assert.equal(safeNextPath("/%09/evil.com"), "/home");
+assert.equal(safeNextPath("/%0d/evil.com"), "/home");
 
 assert.equal(parseChipRupees(10), 1000);
 assert.throws(() => parseChipRupees(9));

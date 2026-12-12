@@ -110,9 +110,17 @@ API: `/api/santa` and `/api/santa/[code]/...`. `node scripts/santa-smoke.mjs` ch
 
 Share `https://uphaar.apps.grok.bot/s/CODE` (the Share invite button in the app and on the site builds the message). On a phone:
 
-- **App installed:** the link opens the app on that event. Android needs the site to vouch for the app: set `ANDROID_APP_SHA256_FINGERPRINTS` (SHA-256 of the signing certificate) on the published app, and the file at `/.well-known/assetlinks.json` is served for you. iOS needs `APPLE_TEAM_ID` and the Associated Domains entitlement.
+- **App installed:** the link opens the app on that event once the domain is verified (below). Until then Android shows an "Open with" chooser that lists Uphaar and the browser.
 - **App not installed:** the website opens, so the link always works.
 - The site's **Open in the Uphaar app** button uses the `uphaar://open/s/CODE` address, which works without any verification.
+
+
+**Turning on verified links (one time, per environment)**
+
+1. Get the SHA-256 fingerprint of the key that signs the build people install: `scripts/android-link-fingerprint.sh` (release key, `~/uphaar-upload.jks`; keytool asks for the password) or `scripts/android-link-fingerprint.sh --debug` for test builds. If the app is also on Google Play with Play App Signing, add Google's app-signing fingerprint from Play Console. Separate several values with commas.
+2. Set `ANDROID_APP_SHA256_FINGERPRINTS` (and `APPLE_TEAM_ID` for iOS) on the published app, then publish.
+3. Check what the phone will see: `node scripts/check-app-links.mjs https://uphaar.apps.grok.bot "<your fingerprint>"`. It follows the rules Android and iOS follow: https, HTTP 200, no redirect, JSON, and the right package and fingerprint.
+4. On a device with the app installed: `adb shell pm verify-app-links --re-verify app.uphaar.uphaar`, then `adb shell pm get-app-links app.uphaar.uphaar` should show the domain as verified.
 
 ## Christmas theme, light and dark
 

@@ -219,7 +219,8 @@ export async function getSantaView(code: string, viewer: PublicUser) {
       select: { ...person, bio: true, likes: true, dislikes: true, sizes: true, city: true, giftNote: true, birthdayDay: true, birthdayMonth: true },
     });
     const [shelf, sent] = await Promise.all([
-      shelfFor(givingTo.gifteeId),
+      // Once the event is revealed the exchange is over: a past Santa keeps the name, not the wishlist.
+      revealed ? Promise.resolve([] as Awaited<ReturnType<typeof shelfFor>>) : shelfFor(givingTo.gifteeId),
       prisma.santaClue.findMany({
         where: { eventId: event.id, santaId: viewer.id },
         orderBy: { createdAt: "asc" },
@@ -229,14 +230,14 @@ export async function getSantaView(code: string, viewer: PublicUser) {
     if (profile && target) {
       giftee = {
         ...publicPerson(profile),
-        bio: profile.bio,
-        likes: profile.likes,
-        dislikes: profile.dislikes,
-        sizes: profile.sizes,
-        city: profile.city,
-        giftNote: profile.giftNote,
-        birthdayDay: profile.birthdayDay,
-        birthdayMonth: profile.birthdayMonth,
+        bio: revealed ? "" : profile.bio,
+        likes: revealed ? "" : profile.likes,
+        dislikes: revealed ? "" : profile.dislikes,
+        sizes: revealed ? "" : profile.sizes,
+        city: revealed ? "" : profile.city,
+        giftNote: revealed ? "" : profile.giftNote,
+        birthdayDay: revealed ? null : profile.birthdayDay,
+        birthdayMonth: revealed ? null : profile.birthdayMonth,
         shelf,
         cluesSent: sent.map((c) => ({ id: c.id, text: c.text, sentAt: c.createdAt.toISOString() })),
         cluesLeft: Math.max(0, SANTA_CLUE_CAP - sent.length),
@@ -296,6 +297,12 @@ export async function joinSanta(code: string, user: PublicUser) {
     update: { status: "JOINED" },
     create: { eventId: event.id, userId: user.id, status: "JOINED" },
   });
+  // Two people joining at once can both pass the check above. Count again, and the late one steps back out.
+  const now = await prisma.santaMember.count({ where: { eventId: event.id, status: "JOINED" } });
+  if (now > SANTA_MAX) {
+    await prisma.santaMember.delete({ where: { eventId_userId: { eventId: event.id, userId: user.id } } });
+    throw new ConflictError(`This event is full (${SANTA_MAX} people).`);
+  }
   return event.code;
 }
 
@@ -393,7 +400,13 @@ export async function sendSantaClue(code: string, santa: PublicUser, text: strin
   if (!mine) throw new NotFoundError("You are not drawn in this event.");
   const sent = await prisma.santaClue.count({ where: { eventId: event.id, santaId: santa.id } });
   if (sent >= SANTA_CLUE_CAP) throw new ConflictError(`You have used all ${SANTA_CLUE_CAP} clues.`);
-  await prisma.santaClue.create({ data: { eventId: event.id, santaId: santa.id, gifteeId: mine.gifteeId, text: clean } });
+  const made = await prisma.santaClue.create({ data: { eventId: event.id, santaId: santa.id, gifteeId: mine.gifteeId, text: clean } });
+  // Parallel requests can slip past the count above. Count again and drop the extra.
+  const total = await prisma.santaClue.count({ where: { eventId: event.id, santaId: santa.id } });
+  if (total > SANTA_CLUE_CAP) {
+    await prisma.santaClue.delete({ where: { id: made.id } });
+    throw new ConflictError(`You have used all ${SANTA_CLUE_CAP} clues.`);
+  }
 }
 
 export async function guessSanta(code: string, user: PublicUser, handle: string) {
@@ -418,11 +431,12 @@ export async function revealSanta(code: string, organizer: PublicUser) {
   await prisma.santaEvent.updateMany({ where: { id: event.id, status: "DRAWN" }, data: { status: "REVEALED", revealedAt: new Date() } });
 }
 
-/** True when the viewer is the Santa of this person in a drawn or revealed event. */
+/** True when the viewer is the Santa of this person in an event that has been drawn and not yet revealed. */
 export async function santaSees(viewerId: string | null, ownerId: string) {
   if (!viewerId) return false;
   const hit = await prisma.santaAssignment.findFirst({
-    where: { santaId: viewerId, gifteeId: ownerId, event: { status: { in: ["DRAWN", "REVEALED"] } } },
+    // Only while the exchange is on. After Reveal Day, or if the event is cancelled, the access ends.
+    where: { santaId: viewerId, gifteeId: ownerId, event: { status: "DRAWN" } },
     select: { id: true },
   });
   return Boolean(hit);

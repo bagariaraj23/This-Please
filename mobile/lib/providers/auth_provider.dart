@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_service.dart';
 import '../services/google_sign_in_service.dart';
@@ -17,8 +16,6 @@ class AuthProvider extends ChangeNotifier {
   String? bootError;
 
   bool get signedIn => user != null;
-
-  static const _userCacheKey = 'uphaar_cached_user';
 
   /// Opens the app without waiting on the network. With a saved session the
   /// last known profile is used straight away and refreshed behind the scenes.
@@ -65,10 +62,11 @@ class AuthProvider extends ChangeNotifier {
     if (ready) notifyListeners();
   }
 
+  /// The last profile, kept in the same secure storage as the tokens, so an email address and
+  /// profile notes are never left in plain preferences or in a device backup.
   Future<Map<String, dynamic>?> _readCachedUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_userCacheKey);
+      final raw = await api.tokens.readCachedUser();
       if (raw == null) return null;
       return Map<String, dynamic>.from(jsonDecode(raw) as Map);
     } catch (_) {
@@ -78,11 +76,10 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> _cacheUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       if (user == null) {
-        await prefs.remove(_userCacheKey);
+        await api.tokens.clearCachedUser();
       } else {
-        await prefs.setString(_userCacheKey, jsonEncode(user));
+        await api.tokens.saveCachedUser(jsonEncode(user));
       }
     } catch (_) {}
   }

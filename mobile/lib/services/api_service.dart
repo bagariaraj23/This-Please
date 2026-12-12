@@ -10,6 +10,30 @@ class TokenStore {
   static const _refresh = 'uphaar_refresh';
   final _secure = const FlutterSecureStorage();
 
+  static const _user = 'uphaar_cached_user';
+
+  /// The last signed-in profile as JSON, for opening the app without waiting on the network.
+  /// It lives in secure storage with the tokens. An older build kept it in plain preferences,
+  /// so that copy is erased the first time this runs.
+  Future<String?> readCachedUser() async {
+    await _eraseLegacyUserCopy();
+    return _secure.read(key: _user);
+  }
+
+  Future<void> saveCachedUser(String json) => _secure.write(key: _user, value: json);
+
+  Future<void> clearCachedUser() async {
+    await _secure.delete(key: _user);
+    await _eraseLegacyUserCopy();
+  }
+
+  Future<void> _eraseLegacyUserCopy() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(_user)) await prefs.remove(_user);
+    } catch (_) {}
+  }
+
   Future<String?> readAccess() => _read(_access);
   Future<String?> readRefresh() => _read(_refresh);
 

@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 /** Browser navigations land here when the access cookie has expired and the refresh cookie is still good. */
 export async function GET(request: Request) {
   const site = request.headers.get("sec-fetch-site");
-  const next = safeNextPath(new URL(request.url).searchParams.get("next"), request.url);
+  const next = safeNextPath(new URL(request.url).searchParams.get("next"));
   const destination = new URL(next, request.url);
   if (site && site !== "same-origin" && site !== "same-site" && site !== "none") {
     return NextResponse.redirect(destination);

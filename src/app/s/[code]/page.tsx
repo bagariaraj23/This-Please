@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { clientAddress, rateLimit } from "@/lib/rate-limit";
+import { santaLookupAllowed } from "@/lib/santa-lookup";
 import { getSantaPublicPreview, getSantaView } from "@/lib/santa";
 import { normalizeSantaCode } from "@/lib/santa-draw";
 import { OpenInApp } from "@/components/open-in-app";
@@ -16,8 +15,12 @@ type Params = { params: Promise<{ code: string }> };
 /** WhatsApp, iMessage and others read these tags when someone pastes the link. They show only the public preview. */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { code } = await params;
+  const generic = { title: "Secret Santa — Uphaar" };
+  // The tags are another way to look a code up, so they follow the same limit as the page.
+  const viewer = await getViewer();
+  if (!(await santaLookupAllowed(viewer?.id ?? null))) return generic;
   const preview = await getSantaPublicPreview(code);
-  if (!preview) return { title: "Secret Santa — Uphaar" };
+  if (!preview) return generic;
   const title = `Join ${preview.organizer}’s Secret Santa`;
   const description = `“${preview.title}” · ${preview.joined} joined. Draw names, keep it secret, and only your Santa sees your wishlist.`;
   return { title: `${title} — Uphaar`, description, openGraph: { title, description, type: "website", siteName: "Uphaar" }, twitter: { card: "summary", title, description } };
@@ -27,6 +30,8 @@ export default async function SantaEventPage({ params }: Params) {
   const { code: raw } = await params;
   const code = normalizeSantaCode(raw);
   const viewer = await getViewer();
+
+  if (!(await santaLookupAllowed(viewer?.id ?? null))) notFound();
 
   if (viewer) {
     try {
@@ -38,10 +43,7 @@ export default async function SantaEventPage({ params }: Params) {
     }
   }
 
-  // Anyone with the link sees a friendly preview. Lookups are limited per address so codes can't be guessed in bulk.
-  const request = new Request("http://uphaar.local", { headers: await headers() });
-  const address = clientAddress(request) ?? "unknown";
-  if (!(await rateLimit(`santa-preview:${address}`, 60, 60 * 1000))) notFound();
+  // Anyone with the link sees a friendly preview.
   const preview = await getSantaPublicPreview(code);
   if (!preview) notFound();
   return <Landing {...preview} signedIn={false} />;

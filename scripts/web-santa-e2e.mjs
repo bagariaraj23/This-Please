@@ -169,6 +169,44 @@ assert.equal(await all.Ravi.page.locator('li:has-text("→")').count(), 4);
   assert.ok(aasa.applinks);
 }
 
+
+// Sign-in must not send anyone off this site, even with a crafted ?next= (a backslash reads as a slash).
+for (const evil of ['/\\evil.example/phish', '//evil.example', '/%5Cevil.example', 'https://evil.example/']) {
+  const c = await browser.newContext({ baseURL: B });
+  const page = await c.newPage();
+  await page.goto(`/login?next=${encodeURIComponent(evil)}`);
+  await page.getByLabel(/Email/).fill(`ravi${run}@example.com`);
+  await page.getByLabel('Password').fill('Santa-pass-12345');
+  await page.getByRole('button', { name: /^Sign in$/ }).click();
+  await page.waitForURL((url) => url.pathname === '/home', { timeout: 8000 });
+  assert.equal(new URL(page.url()).origin, new URL(B).origin, `stayed on the site for next=${evil}`);
+  await c.close();
+}
+// ...while a real invite link is still honoured.
+{
+  const c = await browser.newContext({ baseURL: B });
+  const page = await c.newPage();
+  await page.goto(`/login?next=${encodeURIComponent(`/s/${code}`)}`);
+  await page.getByLabel(/Email/).fill(`ravi${run}@example.com`);
+  await page.getByLabel('Password').fill('Santa-pass-12345');
+  await page.getByRole('button', { name: /^Sign in$/ }).click();
+  await page.waitForURL(`**/s/${code}`, { timeout: 8000 });
+  await c.close();
+}
+
+// Link-preview tags and the page itself are rate limited per address, so codes cannot be tried in bulk.
+{
+  const noisy = await browser.newContext({ baseURL: B, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.77' } });
+  let tagsAfter = null;
+  for (let i = 0; i < 75; i += 1) {
+    const html = await (await noisy.request.get(`/s/${code}`)).text();
+    if (i === 74) tagsAfter = html;
+  }
+  assert.ok(!tagsAfter.includes('og:title'), 'no event details once an address is over the limit');
+  assert.ok(!tagsAfter.includes('Web Office Santa'), 'the event name is not leaked to a limited address');
+  await noisy.close();
+}
+
 // Look and mode controls.
 const html = asha.page.locator('html');
 await asha.page.goto('/santa');

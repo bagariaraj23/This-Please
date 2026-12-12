@@ -1,3 +1,4 @@
+import { safeNext } from "@/lib/safe-next";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { AuthorizationError, ValidationError } from "@/lib/errors";
 import { allowedCorsOrigin } from "@/lib/http-policy";
@@ -44,17 +45,8 @@ export function safeHttpUrl(input: string | null | undefined): string | null {
  * versions of them are rejected, because the URL parser deletes them and can
  * turn "/\\t/evil.com" into a redirect off this site.
  */
-export function safeNextPath(value: string | null, base: string) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/home";
-  if (/[\u0000-\u0020\u007F\\]/.test(value)) return "/home";
-  if (/%(?:09|0a|0d|00)/i.test(value)) return "/home";
-  try {
-    const dest = new URL(value, base);
-    if (dest.origin !== new URL(base).origin) return "/home";
-    return `${dest.pathname}${dest.search}${dest.hash}` || "/home";
-  } catch {
-    return "/home";
-  }
+export function safeNextPath(value: string | null) {
+  return safeNext(value, "/home");
 }
 
 export function requireSafeHttpUrl(input: string | null | undefined) {

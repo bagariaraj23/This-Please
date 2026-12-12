@@ -101,6 +101,14 @@ assert.equal(raviAfter.santa.clues[0].text, "I like your taste in mugs");
 assert.ok(!JSON.stringify(raviAfter.santa).includes(raviSanta.handle), "clue does not name the Santa");
 assert.equal((await call(u.Outsider.token, "POST", `/api/santa/${code}/clues`, { text: "hi there" })).status, 404);
 
+// The clue cap holds even when requests arrive at the same moment.
+await Promise.all(Array.from({ length: 10 }, (_, i) => call(raviSanta.token, "POST", `/api/santa/${code}/clues`, { text: `parallel clue ${i}` })));
+{
+  const mine = (await call(raviSanta.token, "GET", `/api/santa/${code}`)).data.giftee;
+  assert.ok(mine.cluesSent.length <= 6, `at most 6 clues, got ${mine.cluesSent.length}`);
+  assert.equal(mine.cluesLeft, 6 - mine.cluesSent.length);
+}
+
 // One guess only, and it must be a member.
 assert.equal((await call(u.Ravi.token, "POST", `/api/santa/${code}/guess`, { handle: u.Outsider.handle })).status, 400);
 const guess = await call(u.Ravi.token, "POST", `/api/santa/${code}/guess`, { handle: raviSanta.handle });
@@ -116,6 +124,16 @@ assert.equal(rev.chain.pairs.length, 4);
 assert.equal(rev.santa.revealed.handle, raviSanta.handle);
 assert.equal(rev.santa.revealed.correct, true);
 assert.equal(rev.chain.correctGuessers.length, 1);
+
+// After the reveal the exchange is over: a past Santa keeps the name, not the wishlist or profile notes.
+{
+  const after = (await call(raviSanta.token, "GET", `/api/santa/${code}`)).data.giftee;
+  assert.equal(after.shelf.length, 0, "no shelf after the reveal");
+  assert.equal(after.likes, "");
+  assert.equal(after.giftNote, "");
+  assert.equal(after.city, "");
+  assert.ok(after.displayName, "the name stays");
+}
 
 // Cancel wipes pairs.
 const cancelled = await call(org.token, "POST", `/api/santa/${code}/cancel`);

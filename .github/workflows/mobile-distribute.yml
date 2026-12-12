@@ -16,6 +16,10 @@ on:
         required: false
         default: Uphaar test build
 
+# Least privilege: the jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   android:
     name: Android to Firebase
@@ -74,6 +78,9 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
           FIREBASE_TESTER_GROUPS: ${{ secrets.FIREBASE_TESTER_GROUPS }}
+          # The note is typed by whoever starts the run. It reaches the shell as data in an
+          # environment variable, never pasted into the script, so it cannot run commands.
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
           if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ] || [ -z "${FIREBASE_ANDROID_APP_ID}" ]; then
@@ -87,7 +94,7 @@ jobs:
           firebase appdistribution:distribute "$apk" \
             --app "${FIREBASE_ANDROID_APP_ID}" \
             --groups "${FIREBASE_TESTER_GROUPS:-testers}" \
-            --release-notes "${{ inputs.notes }}"
+            --release-notes "${RELEASE_NOTES}"
 
   ios:
     name: iOS to TestFlight
