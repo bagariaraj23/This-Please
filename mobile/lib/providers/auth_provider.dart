@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_service.dart';
 import '../services/google_sign_in_service.dart';
@@ -14,28 +18,73 @@ class AuthProvider extends ChangeNotifier {
 
   bool get signedIn => user != null;
 
+  static const _userCacheKey = 'uphaar_cached_user';
+
+  /// Opens the app without waiting on the network. With a saved session the
+  /// last known profile is used straight away and refreshed behind the scenes.
   Future<void> boot() async {
     try {
       final access = await api.tokens.readAccess();
       if (access == null) return;
-      try {
-        final me = await api.getJson('/api/users/me');
-        user = Map<String, dynamic>.from(me['user'] as Map);
-      } catch (error) {
-        final statusCode =
-            error is DioException ? error.response?.statusCode : null;
-        if (statusCode == null || statusCode == 429 || statusCode >= 500) {
-          bootError = api.messageOf(error);
-        } else {
-          await api.tokens.clear();
-          api.clearCachedMedia();
-        }
-        user = null;
+      final cached = await _readCachedUser();
+      if (cached != null) {
+        user = cached;
+        unawaited(_revalidate());
+        return;
       }
+      await _revalidate().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () => bootError = 'Could not reach Uphaar.',
+      );
     } finally {
       ready = true;
       notifyListeners();
     }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final me = await api.getJson('/api/users/me');
+      user = Map<String, dynamic>.from(me['user'] as Map);
+      bootError = null;
+      unawaited(_cacheUser());
+    } catch (error) {
+      final statusCode = error is DioException
+          ? error.response?.statusCode
+          : null;
+      if (statusCode == null || statusCode == 429 || statusCode >= 500) {
+        // Offline or the server is busy: keep whoever was signed in.
+        if (user == null) bootError = api.messageOf(error);
+      } else {
+        await api.tokens.clear();
+        api.clearCachedMedia();
+        await _cacheUser();
+        user = null;
+      }
+    }
+    if (ready) notifyListeners();
+  }
+
+  Future<Map<String, dynamic>?> _readCachedUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_userCacheKey);
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _cacheUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (user == null) {
+        await prefs.remove(_userCacheKey);
+      } else {
+        await prefs.setString(_userCacheKey, jsonEncode(user));
+      }
+    } catch (_) {}
   }
 
   Future<void> login(String email, String password) async {
@@ -107,14 +156,20 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     final refresh = await api.tokens.readRefresh();
-    try {
-      await api.postJson('/api/auth/logout', {'refreshToken': refresh ?? ''});
-    } catch (_) {}
+    // Sign out on screen first. Revoking the token on the server can finish later.
     await api.tokens.clear();
     api.clearCachedMedia();
     user = null;
     bootError = null;
     notifyListeners();
+    await _cacheUser();
+    if (refresh != null && refresh.isNotEmpty) {
+      unawaited(
+        api.dio
+            .post('/api/auth/logout', data: {'refreshToken': refresh})
+            .then<void>((_) {}, onError: (_) {}),
+      );
+    }
   }
 
   Future<void> _keep(Map<String, dynamic> data) async {
@@ -126,6 +181,7 @@ class AuthProvider extends ChangeNotifier {
     user = Map<String, dynamic>.from(data['user'] as Map);
     bootError = null;
     notifyListeners();
+    unawaited(_cacheUser());
   }
 
   void clearBootError() {
@@ -136,5 +192,6 @@ class AuthProvider extends ChangeNotifier {
   void applyUser(Map<String, dynamic> updated) {
     user = {...?user, ...updated};
     notifyListeners();
+    unawaited(_cacheUser());
   }
 }

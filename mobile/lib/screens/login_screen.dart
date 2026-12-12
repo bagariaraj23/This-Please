@@ -76,10 +76,14 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 28, 22, 32),
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
               children: [
-                const UphaarBrandLockup(logoSize: 44, titleSize: 22, subtitleSize: 13),
-                const SizedBox(height: 32),
+                const UphaarBrandLockup(
+                  logoSize: 44,
+                  titleSize: 22,
+                  subtitleSize: 13,
+                ),
+                const SizedBox(height: 40),
                 Text(
                   _signup ? 'Make room for better gifts.' : 'Good to see you.',
                   style: Theme.of(context).textTheme.headlineMedium,
@@ -91,9 +95,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       : 'Sign in to find your lists, share what you love, and plan something thoughtful.',
                   style: TextStyle(color: p.muted, height: 1.5),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     color: p.card,
                     borderRadius: BorderRadius.circular(24),
@@ -133,28 +137,30 @@ class _LoginScreenState extends State<LoginScreen> {
                           _busy ? 'One moment…' : 'Continue with Google',
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 22),
                         child: Row(
                           children: [
-                            Expanded(child: Divider()),
+                            const Expanded(child: Divider()),
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
                               child: Text(
                                 'OR WITH EMAIL',
                                 style: TextStyle(
-                                  color: Color(0xFF68736D),
+                                  color: p.muted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.8,
                                 ),
                               ),
                             ),
-                            Expanded(child: Divider()),
+                            const Expanded(child: Divider()),
                           ],
                         ),
                       ),
-                      if (_signup)
+                      if (_signup) ...[
                         TextField(
                           controller: _name,
                           decoration: const InputDecoration(
@@ -163,6 +169,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           onChanged: (_) => _clearError(),
                           textCapitalization: TextCapitalization.words,
                         ),
+                        const SizedBox(height: 16),
+                      ],
                       TextField(
                         key: ValueKey(_signup ? 'signup-email' : 'login-email'),
                         controller: _email,
@@ -175,6 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         autocorrect: false,
                         onChanged: (_) => _clearError(),
                       ),
+                      const SizedBox(height: 16),
                       TextField(
                         key: ValueKey(
                           _signup ? 'signup-password' : 'login-password',
@@ -196,27 +205,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         onChanged: (_) => _clearError(),
                       ),
                       if (_signup)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10, left: 4),
                           child: Text(
                             'Use at least 8 characters, with upper and lower case and a number.',
-                            style: TextStyle(
-                              color: Color(0xFF68736D),
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: p.muted, fontSize: 12),
                           ),
                         ),
                       if (errorMessage.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.only(top: 14),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: Text(
                                   errorMessage,
-                                  style: const TextStyle(
-                                    color: Color(0xFF9A4632),
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
                                   ),
                                 ),
                               ),
@@ -230,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 22),
                       FilledButton(
                         onPressed: _busy
                             ? null
@@ -250,6 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           _signup ? 'Create account' : 'Sign in with email',
                         ),
                       ),
+                      const SizedBox(height: 6),
                       TextButton(
                         onPressed: _switchMode,
                         child: Text(

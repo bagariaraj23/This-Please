@@ -121,7 +121,7 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
     card: Color(0xFFFFFDF9),
     surfaceTint: Color(0xFFF7EBDC),
     border: Color(0xFFEADBCB),
-    primary: Color(0xFFC65D1E),
+    primary: Color(0xFFB8531A),
     onPrimary: Color(0xFFFFFDF9),
     primarySoft: Color(0xFFFCE8D5),
     ink: Color(0xFF241E29),
@@ -136,6 +136,94 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
     splashMuted: Color(0xFFF9C97B),
     splashGlow: Color(0x2EE58B2B),
   );
+
+  /// Night variants. Same brand hues, lifted so text and accents keep contrast.
+  static const editorialDark = UphaarPalette(
+    preset: UphaarBrandPreset.editorial,
+    name: 'Warm Editorial',
+    tagline: 'Terracotta clay & handmade paper',
+    scaffold: Color(0xFF16130F),
+    card: Color(0xFF211C17),
+    surfaceTint: Color(0xFF2A241D),
+    border: Color(0xFF3A322A),
+    primary: Color(0xFFE08A70),
+    onPrimary: Color(0xFF2A100A),
+    primarySoft: Color(0xFF3B2620),
+    ink: Color(0xFFF2EBE0),
+    muted: Color(0xFFA9A398),
+    deep: Color(0xFF2C3154),
+    onDeep: Color(0xFFF6F1E8),
+    deepAccent: Color(0xFFF2CDB7),
+    sage: Color(0xFF22332A),
+    onSage: Color(0xFFCFE6D6),
+    splashBg: Color(0xFF16130F),
+    splashText: Color(0xFFF2EBE0),
+    splashMuted: Color(0xFFA9A398),
+    splashGlow: Color(0x33E08A70),
+  );
+
+  static const minimalDark = UphaarPalette(
+    preset: UphaarBrandPreset.minimal,
+    name: 'Minimal Monogram',
+    tagline: 'Alabaster ivory & crisp linework',
+    scaffold: Color(0xFF111312),
+    card: Color(0xFF1A1D1B),
+    surfaceTint: Color(0xFF232624),
+    border: Color(0xFF32363A),
+    primary: Color(0xFFE0937E),
+    onPrimary: Color(0xFF2B120B),
+    primarySoft: Color(0xFF33231F),
+    ink: Color(0xFFF1F0EC),
+    muted: Color(0xFF9EA39F),
+    deep: Color(0xFF262B28),
+    onDeep: Color(0xFFF4F3F0),
+    deepAccent: Color(0xFFE8E2D7),
+    sage: Color(0xFF1F2D25),
+    onSage: Color(0xFFD3E8DA),
+    splashBg: Color(0xFF111312),
+    splashText: Color(0xFFF1F0EC),
+    splashMuted: Color(0xFF9EA39F),
+    splashGlow: Color(0x22E0937E),
+  );
+
+  static const festiveDark = UphaarPalette(
+    preset: UphaarBrandPreset.festive,
+    name: 'Festive Marigold',
+    tagline: 'Saffron warmth & celebration indigo',
+    scaffold: Color(0xFF14152A),
+    card: Color(0xFF1D1F3A),
+    surfaceTint: Color(0xFF262948),
+    border: Color(0xFF363A63),
+    primary: Color(0xFFF08A47),
+    onPrimary: Color(0xFF2A1203),
+    primarySoft: Color(0xFF3A2A33),
+    ink: Color(0xFFFDF7EE),
+    muted: Color(0xFFB0ADC4),
+    deep: Color(0xFF2E3466),
+    onDeep: Color(0xFFFDF7EE),
+    deepAccent: Color(0xFFF9C97B),
+    sage: Color(0xFF1F3329),
+    onSage: Color(0xFFD3EBDB),
+    splashBg: Color(0xFF14152A),
+    splashText: Color(0xFFFDF7EE),
+    splashMuted: Color(0xFFF9C97B),
+    splashGlow: Color(0x33E58B2B),
+  );
+
+  static UphaarPalette forPresetBrightness(
+    UphaarBrandPreset preset,
+    Brightness brightness,
+  ) {
+    if (brightness == Brightness.light) return forPreset(preset);
+    switch (preset) {
+      case UphaarBrandPreset.editorial:
+        return editorialDark;
+      case UphaarBrandPreset.minimal:
+        return minimalDark;
+      case UphaarBrandPreset.festive:
+        return festiveDark;
+    }
+  }
 
   @override
   UphaarPalette copyWith({
@@ -215,21 +303,26 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
   }
 }
 
-ThemeData buildUphaarTheme(UphaarBrandPreset preset, TargetPlatform platform) {
-  final p = UphaarPalette.forPreset(preset);
-  final scheme = ColorScheme.fromSeed(
-    seedColor: p.primary,
-    brightness: Brightness.light,
-  ).copyWith(
-    surface: p.scaffold,
-    onSurface: p.ink,
-    primary: p.primary,
-    onPrimary: p.onPrimary,
-    secondary: p.deep,
-    onSecondary: p.onDeep,
-    outline: p.border,
-    outlineVariant: p.border,
-  );
+ThemeData buildUphaarTheme(
+  UphaarBrandPreset preset,
+  TargetPlatform platform, {
+  Brightness brightness = Brightness.light,
+}) {
+  final p = UphaarPalette.forPresetBrightness(preset, brightness);
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: p.primary,
+        brightness: brightness,
+      ).copyWith(
+        surface: p.scaffold,
+        onSurface: p.ink,
+        primary: p.primary,
+        onPrimary: p.onPrimary,
+        secondary: p.deep,
+        onSecondary: p.onDeep,
+        outline: p.border,
+        outlineVariant: p.border,
+      );
 
   return ThemeData(
     useMaterial3: true,
@@ -283,7 +376,8 @@ ThemeData buildUphaarTheme(UphaarBrandPreset preset, TargetPlatform platform) {
       fillColor: p.card,
       hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
       labelStyle: TextStyle(color: p.muted),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
       border: OutlineInputBorder(
         borderRadius: const BorderRadius.all(Radius.circular(14)),
         borderSide: BorderSide(color: p.border),
@@ -332,7 +426,8 @@ ThemeData buildUphaarTheme(UphaarBrandPreset preset, TargetPlatform platform) {
         backgroundColor: p.primary,
         foregroundColor: p.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        minimumSize: const Size(0, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
@@ -342,7 +437,8 @@ ThemeData buildUphaarTheme(UphaarBrandPreset preset, TargetPlatform platform) {
         side: BorderSide(color: p.border),
         backgroundColor: p.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        minimumSize: const Size(0, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
@@ -354,6 +450,8 @@ ThemeData buildUphaarTheme(UphaarBrandPreset preset, TargetPlatform platform) {
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.scaffold,
+      showDragHandle: true,
+      dragHandleColor: p.border,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

@@ -138,6 +138,12 @@ class _UphaarAppState extends State<UphaarApp> {
               themeProvider.preset,
               defaultTargetPlatform,
             ),
+            themeMode: ThemeMode.system,
+            darkTheme: buildUphaarTheme(
+              themeProvider.preset,
+              defaultTargetPlatform,
+              brightness: Brightness.dark,
+            ),
             routerConfig: _router,
           );
         },

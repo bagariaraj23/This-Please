@@ -87,19 +87,6 @@ class SplashScreen extends StatelessWidget {
                         letterSpacing: isMinimal ? 0.8 : 0.1,
                       ),
                     ),
-                    const SizedBox(height: 30),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        width: 48,
-                        child: LinearProgressIndicator(
-                          minHeight: 3.5,
-                          color: isFestive ? p.deepAccent : p.primary,
-                          backgroundColor: (isFestive ? p.deepAccent : p.primary)
-                              .withValues(alpha: 0.22),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
