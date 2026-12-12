@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-enum UphaarBrandPreset { editorial, minimal, festive }
+enum UphaarBrandPreset { editorial, minimal, festive, christmas }
 
 @immutable
 class UphaarPalette extends ThemeExtension<UphaarPalette> {
@@ -62,6 +62,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
         return minimal;
       case UphaarBrandPreset.festive:
         return festive;
+      case UphaarBrandPreset.christmas:
+        return christmas;
     }
   }
 
@@ -135,6 +137,54 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
     splashText: Color(0xFFFDF7EE),
     splashMuted: Color(0xFFF9C97B),
     splashGlow: Color(0x2EE58B2B),
+  );
+
+  static const christmas = UphaarPalette(
+    preset: UphaarBrandPreset.christmas,
+    name: 'Christmas Cheer',
+    tagline: 'Pine green, cranberry & a little gold',
+    scaffold: Color(0xFFFBF6F0),
+    card: Color(0xFFFFFCF8),
+    surfaceTint: Color(0xFFF4E8DD),
+    border: Color(0xFFE6D6C9),
+    primary: Color(0xFFB3202A),
+    onPrimary: Color(0xFFFFF8F2),
+    primarySoft: Color(0xFFFBE0DD),
+    ink: Color(0xFF1F2A24),
+    muted: Color(0xFF5B6A62),
+    deep: Color(0xFF0F4D36),
+    onDeep: Color(0xFFFFF8F0),
+    deepAccent: Color(0xFFF2C75C),
+    sage: Color(0xFFDDEEE2),
+    onSage: Color(0xFF1D3A2A),
+    splashBg: Color(0xFF0F4D36),
+    splashText: Color(0xFFFFF8F0),
+    splashMuted: Color(0xFFF2C75C),
+    splashGlow: Color(0x33F2C75C),
+  );
+
+  static const christmasDark = UphaarPalette(
+    preset: UphaarBrandPreset.christmas,
+    name: 'Christmas Cheer',
+    tagline: 'Pine green, cranberry & a little gold',
+    scaffold: Color(0xFF0E1A14),
+    card: Color(0xFF15251C),
+    surfaceTint: Color(0xFF1D3226),
+    border: Color(0xFF2C4637),
+    primary: Color(0xFFF27A80),
+    onPrimary: Color(0xFF3A0A0E),
+    primarySoft: Color(0xFF3A1E22),
+    ink: Color(0xFFF5EFE6),
+    muted: Color(0xFFA8B8AE),
+    deep: Color(0xFF14573D),
+    onDeep: Color(0xFFFFF8F0),
+    deepAccent: Color(0xFFF2C75C),
+    sage: Color(0xFF1D3A2A),
+    onSage: Color(0xFFCFE8D8),
+    splashBg: Color(0xFF0E1A14),
+    splashText: Color(0xFFF5EFE6),
+    splashMuted: Color(0xFFF2C75C),
+    splashGlow: Color(0x33F27A80),
   );
 
   /// Night variants. Same brand hues, lifted so text and accents keep contrast.
@@ -222,6 +272,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
         return minimalDark;
       case UphaarBrandPreset.festive:
         return festiveDark;
+      case UphaarBrandPreset.christmas:
+        return christmasDark;
     }
   }
 

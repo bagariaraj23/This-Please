@@ -12,7 +12,11 @@ import 'screens/create_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/occasion_screen.dart';
+import 'screens/people_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/santa_create_screen.dart';
+import 'screens/santa_event_screen.dart';
+import 'screens/santa_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
 import 'shell.dart';
@@ -103,8 +107,19 @@ class _UphaarAppState extends State<UphaarApp> {
             builder: (_, state) =>
                 CreateScreen(forMe: state.uri.queryParameters['for'] == 'me'),
           ),
+          GoRoute(path: '/santa', builder: (_, _) => const SantaScreen()),
+          GoRoute(path: '/people', builder: (_, _) => const PeopleScreen()),
           GoRoute(path: '/me', builder: (_, _) => const ProfileScreen()),
         ],
+      ),
+      GoRoute(
+        path: '/santa/new',
+        builder: (_, _) => const SantaCreateScreen(),
+      ),
+      GoRoute(
+        path: '/santa/:code',
+        builder: (_, state) =>
+            SantaEventScreen(code: state.pathParameters['code']!),
       ),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(

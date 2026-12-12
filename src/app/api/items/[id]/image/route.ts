@@ -7,6 +7,7 @@ import { blockedOrigin, error, json } from "@/lib/http";
 import { clientAddress, rateLimit } from "@/lib/rate-limit";
 import { safeEqual } from "@/lib/security";
 import { profileVisibleTo } from "@/lib/visibility";
+import { santaSees } from "@/lib/santa";
 
 const MISSING = new Response(null, { status: 404 });
 
@@ -25,7 +26,11 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const sniffed = item?.image?.bytes ? sniffImage(new Uint8Array(item.image.bytes)) : null;
   const viewerId = viewer?.id ?? null;
   const personal = Boolean(item && !item.occasion);
-  const profileVisible = Boolean(personal && item?.owner && (await profileVisibleTo(viewerId, item.owner)));
+  const profileVisible = Boolean(
+    personal &&
+      item?.owner &&
+      ((await profileVisibleTo(viewerId, item.owner)) || (await santaSees(viewerId, item.owner.id))),
+  );
   const member = Boolean(
     item?.occasion &&
       viewerId &&

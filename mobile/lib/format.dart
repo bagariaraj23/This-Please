@@ -21,3 +21,37 @@ String inr(num paise) {
   }
   return '${negative ? '-' : ''}₹$grouped,$tail';
 }
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// `2026-12-24` becomes `24 Dec 2026`. Anything unreadable comes back as given.
+String shortDate(String iso) {
+  final parts = iso.split('-');
+  if (parts.length != 3) return iso;
+  final y = int.tryParse(parts[0]);
+  final m = int.tryParse(parts[1]);
+  final d = int.tryParse(parts[2]);
+  if (y == null || m == null || d == null || m < 1 || m > 12) return iso;
+  return '$d ${_months[m - 1]} $y';
+}
+
+/// 'Today', 'Tomorrow', '12 days to go', or 'Past' for a count of days.
+String countdownText(int days) {
+  if (days < 0) return 'Past';
+  if (days == 0) return 'Today';
+  if (days == 1) return 'Tomorrow';
+  return '$days days to go';
+}

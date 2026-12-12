@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/uphaar_theme.dart';
+import '../widgets/santa_logo.dart';
 import '../widgets/uphaar_logo.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -11,7 +12,8 @@ class SplashScreen extends StatelessWidget {
     final p = UphaarPalette.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isMinimal = p.preset == UphaarBrandPreset.minimal;
-    final isFestive = p.preset == UphaarBrandPreset.festive;
+    final isChristmas = p.preset == UphaarBrandPreset.christmas;
+    final isFestive = p.preset == UphaarBrandPreset.festive || isChristmas;
 
     return Scaffold(
       backgroundColor: p.splashBg,
@@ -28,6 +30,7 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (isChristmas) const Positioned.fill(child: SnowOverlay(flakes: 36)),
           SafeArea(
             child: Center(
               child: Padding(

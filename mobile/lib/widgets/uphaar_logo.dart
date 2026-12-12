@@ -101,9 +101,78 @@ class _UphaarLogoPainter extends CustomPainter {
       case UphaarBrandPreset.festive:
         _paintFestive(canvas);
         break;
+      case UphaarBrandPreset.christmas:
+        _paintChristmas(canvas);
+        break;
     }
 
     canvas.restore();
+  }
+
+  /// Pine tile, a red gift with a gold ribbon, and a small Santa hat on the bow.
+  void _paintChristmas(Canvas canvas) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(0, 0, 512, 512),
+        const Radius.circular(116),
+      ),
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.3, -0.44),
+          radius: 0.95,
+          colors: [Color(0xFF1B6B4A), Color(0xFF0B3D2A)],
+        ).createShader(const Rect.fromLTWH(0, 0, 512, 512)),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(24, 24, 464, 464),
+        const Radius.circular(96),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = const Color(0x33FFF8F0),
+    );
+    // Gift body.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(136, 232, 240, 190),
+        const Radius.circular(22),
+      ),
+      Paint()..color = const Color(0xFFC8313A),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(118, 196, 276, 58),
+        const Radius.circular(18),
+      ),
+      Paint()..color = const Color(0xFFE04650),
+    );
+    // Gold ribbon.
+    canvas.drawRect(
+      const Rect.fromLTWH(238, 196, 36, 226),
+      Paint()..color = const Color(0xFFF2C75C),
+    );
+    // Bow.
+    final bow = Paint()..color = const Color(0xFFF7D77E);
+    canvas.drawOval(const Rect.fromLTWH(172, 140, 84, 62), bow);
+    canvas.drawOval(const Rect.fromLTWH(256, 140, 84, 62), bow);
+    canvas.drawCircle(const Offset(256, 190), 20, Paint()..color = const Color(0xFFF2C75C));
+    // Santa hat tipped over the bow.
+    final hat = Path()
+      ..moveTo(236, 150)
+      ..cubicTo(250, 70, 330, 52, 372, 96)
+      ..cubicTo(340, 92, 300, 112, 292, 150)
+      ..close();
+    canvas.drawPath(hat, Paint()..color = const Color(0xFFD93A44));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(222, 140, 90, 26),
+        const Radius.circular(13),
+      ),
+      Paint()..color = const Color(0xFFFFF8F0),
+    );
+    canvas.drawCircle(const Offset(376, 96), 20, Paint()..color = const Color(0xFFFFF8F0));
   }
 
   void _paintEditorial(Canvas canvas) {

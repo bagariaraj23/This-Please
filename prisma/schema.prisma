@@ -39,6 +39,8 @@ model User {
   items         WishlistItem[]
   claims        Claim[]
   contributions Contribution[]
+  santaOrganized SantaEvent[]    @relation("SantaOrganizer")
+  santaMemberships SantaMember[]
 
   @@index([listed, displayName])
   @@map("users")
@@ -257,4 +259,82 @@ enum PriceBand {
   BAND_2K_5K
   BAND_5K_PLUS
   GOAL
+}
+
+enum SantaStatus {
+  OPEN
+  DRAWN
+  REVEALED
+  CANCELLED
+}
+
+enum SantaMemberStatus {
+  INVITED
+  JOINED
+}
+
+/// A Secret Santa event. Pairs live in SantaAssignment and are never listed to members.
+model SantaEvent {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  title       String
+  note        String      @default("")
+  budgetPaise Int?        @map("budget_paise")
+  exchangeAt  DateTime?   @map("exchange_at") @db.Date
+  organizerId String      @map("organizer_id")
+  organizer   User        @relation("SantaOrganizer", fields: [organizerId], references: [id])
+  status      SantaStatus @default(OPEN)
+  drawnAt     DateTime?   @map("drawn_at")
+  revealedAt  DateTime?   @map("revealed_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  members     SantaMember[]
+  assignments SantaAssignment[]
+  clues       SantaClue[]
+
+  @@index([organizerId, createdAt])
+  @@map("santa_events")
+}
+
+model SantaMember {
+  eventId     String            @map("event_id")
+  event       SantaEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String            @map("user_id")
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      SantaMemberStatus @default(JOINED)
+  codename    String            @default("")
+  guessUserId String?           @map("guess_user_id")
+  guessedAt   DateTime?         @map("guessed_at")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  @@id([eventId, userId])
+  @@index([userId])
+  @@map("santa_members")
+}
+
+/// One row per giver. santaId gives to gifteeId. Each person appears once on each side.
+model SantaAssignment {
+  id        String     @id @default(uuid())
+  eventId   String     @map("event_id")
+  event     SantaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  santaId   String     @map("santa_id")
+  gifteeId  String     @map("giftee_id")
+
+  @@unique([eventId, santaId])
+  @@unique([eventId, gifteeId])
+  @@map("santa_assignments")
+}
+
+model SantaClue {
+  id        String     @id @default(uuid())
+  eventId   String     @map("event_id")
+  event     SantaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  santaId   String     @map("santa_id")
+  gifteeId  String     @map("giftee_id")
+  text      String
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([eventId, gifteeId])
+  @@index([eventId, santaId])
+  @@map("santa_clues")
 }

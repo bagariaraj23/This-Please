@@ -93,6 +93,21 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3847
 
 A phone on the same network should use your computer’s LAN address instead of `127.0.0.1`.
 
+## Secret Santa
+
+The Santa tab sits in the centre of the app's bottom bar. An organizer creates an event (name, optional budget, exchange date, note), shares a 6-character join code or invites people by page name, and draws names once at least 3 people have joined.
+
+- **The draw** is one shuffled loop: everyone gives to one person and receives from one person, and nobody draws themselves.
+- **Privacy.** A person only ever learns their own giftee. Pairs are never listed, not even to the organizer, until Reveal Day. Only your Santa sees your wishlist (your shelf, likes, skips, sizes, and gift note), and being in an event does not make anyone's page visible to the other members. Cancelling an event deletes the pairs and clues.
+- **Fun.** The giftee is revealed from a gift box. Santas can send anonymous clues signed with a codename like "Jolly Snowman" (6 per event). Each person gets one guess at who their Santa is, and on Reveal Day (the exchange date, or whenever the organizer triggers it) everyone is revealed and correct guesses are shown.
+- **Edge cases.** Members can leave before the draw. After the draw the organizer can remove someone and the loop closes up (their Santa takes over their giftee). Events can be cancelled.
+
+API: `/api/santa` and `/api/santa/[code]/...`. `node scripts/santa-smoke.mjs` checks the privacy rules end to end against a running server. It creates 5 accounts, so restart a local server between runs to reset the signup limit.
+
+## Christmas theme
+
+**Christmas Cheer** is a fourth look (pine green, cranberry, and gold, with light and dark versions, a Santa-hat logo, and gentle snow that respects the reduce-motion setting). In December it is the default for anyone who has not picked a look; people can switch any time in Theme & Account.
+
 ## Payments
 
 Chip-ins are not recorded as paid until Razorpay confirms them. With the keys unset, the API refuses the payment and the pot does not move.
