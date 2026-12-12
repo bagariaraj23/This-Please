@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/app_config.dart';
 import '../format.dart';
 import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
@@ -139,6 +141,19 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_openedKey, true);
     if (mounted) setState(() => _opened = true);
+  }
+
+  /// Opens the phone's share sheet (WhatsApp and friends). The link opens the app if it is
+  /// installed and the website if it is not. Falls back to copying where sharing is not available.
+  Future<void> _share(String title, String code) async {
+    final text = santaInviteMessage(title, code, AppConfig.webBaseUrl);
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: 'Secret Santa: $title'),
+      );
+    } catch (_) {
+      await _copy(text, 'Invite copied. Paste it in your group chat.');
+    }
   }
 
   Future<void> _copy(String text, String message) async {
@@ -398,16 +413,25 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
               runSpacing: 10,
               children: [
                 FilledButton.icon(
-                  onPressed: () => _copy(
-                    'Join my Secret Santa “${d['title']}” on Uphaar. Open the Santa tab, tap “Join with a code”, and enter $code.',
-                    'Invite copied. Paste it in your group chat.',
-                  ),
+                  key: const ValueKey('share-invite'),
+                  onPressed: () => _share(d['title'] as String, code),
                   style: FilledButton.styleFrom(
                     backgroundColor: p.deepAccent,
                     foregroundColor: p.deep,
                   ),
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copy invite'),
+                  icon: const Icon(Icons.share_rounded, size: 18),
+                  label: const Text('Share invite'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _copy('${AppConfig.webBaseUrl}/s/$code', 'Link copied.'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: p.onDeep,
+                    backgroundColor: Colors.transparent,
+                    side: BorderSide(color: p.onDeep.withValues(alpha: 0.5)),
+                  ),
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: const Text('Copy link'),
                 ),
               ],
             ),

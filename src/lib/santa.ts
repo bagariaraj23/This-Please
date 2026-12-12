@@ -438,3 +438,34 @@ export async function santaMates(viewerId: string | null, userId: string) {
   });
   return Boolean(hit);
 }
+
+/**
+ * What anyone holding a join link may see before signing in: the event name, who runs it,
+ * and how many have joined. No names of members and nothing about pairs.
+ */
+export async function getSantaPublicPreview(code: string) {
+  const normalized = normalizeSantaCode(code);
+  if (!normalized) return null;
+  const event = await prisma.santaEvent.findUnique({
+    where: { code: normalized },
+    select: {
+      code: true,
+      title: true,
+      status: true,
+      organizer: { select: { displayName: true } },
+      _count: { select: { members: { where: { status: "JOINED" } } } },
+    },
+  });
+  if (!event || event.status === "CANCELLED") return null;
+  return {
+    code: event.code,
+    title: event.title,
+    organizer: event.organizer.displayName,
+    joined: event._count.members,
+    status: event.status,
+    canJoin: event.status === "OPEN" && event._count.members < SANTA_MAX,
+  };
+}
+
+export type SantaView = Awaited<ReturnType<typeof getSantaView>>;
+export type SantaPreview = NonNullable<Awaited<ReturnType<typeof getSantaPublicPreview>>>;

@@ -360,7 +360,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final calls = <String>[];
       final api = _api({
-        '/api/santa/k7m2qx/join': (_) => {'code': 'K7M2QX'},
+        '/api/santa/K7M2QX/join': (_) => {'code': 'K7M2QX'},
         '/api/santa': (_) => {'events': <Object>[]},
       }, calls);
       final router = GoRouter(
@@ -396,7 +396,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'k7m2qx');
       await tester.tap(find.widgetWithText(FilledButton, 'Join'));
       await tester.pumpAndSettle();
-      expect(calls, contains('POST /api/santa/k7m2qx/join'));
+      expect(calls, contains('POST /api/santa/K7M2QX/join'));
       expect(find.text('event K7M2QX'), findsOneWidget);
     });
 

@@ -102,11 +102,21 @@ The Santa tab sits in the centre of the app's bottom bar. An organizer creates a
 - **Fun.** The giftee is revealed from a gift box. Santas can send anonymous clues signed with a codename like "Jolly Snowman" (6 per event). Each person gets one guess at who their Santa is, and on Reveal Day (the exchange date, or whenever the organizer triggers it) everyone is revealed and correct guesses are shown.
 - **Edge cases.** Members can leave before the draw. After the draw the organizer can remove someone and the loop closes up (their Santa takes over their giftee). Events can be cancelled.
 
-API: `/api/santa` and `/api/santa/[code]/...`. `node scripts/santa-smoke.mjs` checks the privacy rules end to end against a running server. It creates 5 accounts, so restart a local server between runs to reset the signup limit.
+API: `/api/santa` and `/api/santa/[code]/...`. `node scripts/santa-smoke.mjs` checks the privacy rules end to end against a running server. It creates 5 accounts, so restart a local server between runs to reset the signup limit. `scripts/web-santa-e2e.mjs` runs the website flow in a real browser (see the file's header).
 
-## Christmas theme
+**On the website:** `/santa` (your events, start one, or join with a code), `/santa/new`, and `/s/CODE`, the link you share. Signed out, `/s/CODE` shows a friendly invite (with link-preview tags for WhatsApp that carry only the title, organizer, and count) and keeps the link through sign-in.
 
-**Christmas Cheer** is a fourth look (pine green, cranberry, and gold, with light and dark versions, a Santa-hat logo, and gentle snow that respects the reduce-motion setting). In December it is the default for anyone who has not picked a look; people can switch any time in Theme & Account.
+### Links that open the app
+
+Share `https://uphaar.apps.grok.bot/s/CODE` (the Share invite button in the app and on the site builds the message). On a phone:
+
+- **App installed:** the link opens the app on that event. Android needs the site to vouch for the app: set `ANDROID_APP_SHA256_FINGERPRINTS` (SHA-256 of the signing certificate) on the published app, and the file at `/.well-known/assetlinks.json` is served for you. iOS needs `APPLE_TEAM_ID` and the Associated Domains entitlement.
+- **App not installed:** the website opens, so the link always works.
+- The site's **Open in the Uphaar app** button uses the `uphaar://open/s/CODE` address, which works without any verification.
+
+## Christmas theme, light and dark
+
+**Christmas Cheer** is a look for the app and the website (pine green, cranberry, and gold, with light and dark versions, a Santa-hat logo, and gentle snow that respects the reduce-motion setting). In December it is the default for anyone who has not picked a look. On the app, switch in Theme & Account; on the website, use the Classic/Christmas and Auto/Light/Dark controls in the footer. Both follow the device's light or dark setting until you choose.
 
 ## Payments
 

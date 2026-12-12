@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 import { BrandMark } from "@/components/brand-mark";
 import { Portrait } from "@/components/portrait";
+import { SantaDisc } from "@/components/santa-mark";
 
 export async function SiteHeader() {
   const viewer = await getViewer();
@@ -24,6 +25,10 @@ export async function SiteHeader() {
         </Link>
         <Link href="/occasions/new" className="py-1 text-muted-foreground hover:text-foreground">
           New
+        </Link>
+        <Link href="/santa" className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground hover:text-primary">
+          <SantaDisc size={26} />
+          Santa
         </Link>
         {viewer ? (
           <Link href={`/u/${viewer.handle}`} className="inline-flex items-center gap-2 py-1 hover:text-foreground">

@@ -32,6 +32,21 @@ void main() {
   unawaited(auth.boot());
 }
 
+/// Paths that open one thing and should survive signing in: a list or a Secret Santa.
+bool isLinkPath(String path) =>
+    path.startsWith('/o/') ||
+    path.startsWith('/s/') ||
+    path.startsWith('/santa/');
+
+/// Only our own link paths may be returned to after sign-in, never an outside address.
+String? safeNext(String? next) {
+  if (next == null || !next.startsWith('/') || next.startsWith('//')) {
+    return null;
+  }
+  if (RegExp(r'[\\\s]').hasMatch(next)) return null;
+  return isLinkPath(next) ? next : null;
+}
+
 class UphaarApp extends StatefulWidget {
   const UphaarApp({
     super.key,
@@ -59,7 +74,8 @@ class _UphaarAppState extends State<UphaarApp> {
       final loc = state.matchedLocation;
       if (!auth.ready) {
         if (loc == '/splash') return null;
-        if (loc.startsWith('/o/')) {
+        if (isLinkPath(loc)) {
+          // Hold the link while the saved session loads, then come back to it.
           final next = Uri(
             path: state.uri.path,
             queryParameters: state.uri.queryParameters.isEmpty
@@ -73,23 +89,27 @@ class _UphaarAppState extends State<UphaarApp> {
         }
         return '/splash';
       }
+      final next = safeNext(state.uri.queryParameters['next']);
       if (!auth.signedIn) {
         if (loc == '/splash') {
-          final next = state.uri.queryParameters['next'];
-          if (next != null && next.startsWith('/o/')) return next;
-          return '/login';
+          if (next == null) return '/login';
+          if (next.startsWith('/o/')) return next;
+          return '/login?next=${Uri.encodeQueryComponent(next)}';
         }
         if (loc.startsWith('/o/')) return null;
+        if (loc.startsWith('/s/') || loc.startsWith('/santa/')) {
+          // A Secret Santa link needs an account. After signing in, the link opens.
+          return '/login?next=${Uri.encodeQueryComponent(state.uri.toString())}';
+        }
         if (loc != '/login') return '/login';
         return null;
       }
 
       final finishing = auth.user?['accountReady'] == false;
-      if (loc == '/splash') {
-        final next = state.uri.queryParameters['next'];
-        if (next != null && next.startsWith('/o/')) return next;
-      }
       if (finishing && loc != '/welcome') return '/welcome';
+      if (!finishing && (loc == '/splash' || loc == '/login') && next != null) {
+        return next;
+      }
       if (!finishing &&
           (loc == '/welcome' || loc == '/login' || loc == '/splash')) {
         return '/';
@@ -112,14 +132,20 @@ class _UphaarAppState extends State<UphaarApp> {
           GoRoute(path: '/me', builder: (_, _) => const ProfileScreen()),
         ],
       ),
+      // Shared links look like /s/K7M2QX. The event screen lives at /santa/K7M2QX.
       GoRoute(
-        path: '/santa/new',
-        builder: (_, _) => const SantaCreateScreen(),
+        path: '/s/:code',
+        redirect: (_, state) => '/santa/${state.pathParameters['code']}',
       ),
+      GoRoute(path: '/santa/new', builder: (_, _) => const SantaCreateScreen()),
       GoRoute(
         path: '/santa/:code',
-        builder: (_, state) =>
-            SantaEventScreen(code: state.pathParameters['code']!),
+        // Keyed by code, so a link to a different event replaces this screen
+        // instead of reusing the one already showing.
+        builder: (_, state) => SantaEventScreen(
+          key: ValueKey('santa-${state.pathParameters['code']}'),
+          code: state.pathParameters['code']!,
+        ),
       ),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
@@ -129,6 +155,7 @@ class _UphaarAppState extends State<UphaarApp> {
       GoRoute(
         path: '/o/:code',
         builder: (_, state) => OccasionScreen(
+          key: ValueKey('list-${state.pathParameters['code']}'),
           code: state.pathParameters['code']!,
           claim: state.uri.queryParameters['claim'],
         ),

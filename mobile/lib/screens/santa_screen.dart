@@ -366,7 +366,8 @@ class _JoinSheetState extends State<_JoinSheet> {
   }
 
   Future<void> _join() async {
-    final text = _code.text.trim();
+    // A pasted link works as well as the code.
+    final text = extractSantaCode(_code.text);
     if (text.isEmpty) {
       setState(() => _error = 'Enter the code you were sent.');
       return;
@@ -411,7 +412,7 @@ class _JoinSheetState extends State<_JoinSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Ask the organizer for the 6-letter code.',
+            'Enter the 6-letter code, or paste the link you were sent.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 18),
@@ -424,7 +425,7 @@ class _JoinSheetState extends State<_JoinSheet> {
               letterSpacing: 4,
               fontWeight: FontWeight.w700,
             ),
-            decoration: const InputDecoration(labelText: 'Code'),
+            decoration: const InputDecoration(labelText: 'Code or link'),
             onSubmitted: (_) => _join(),
           ),
           if (_error.isNotEmpty) ...[
